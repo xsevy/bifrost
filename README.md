@@ -6,7 +6,7 @@ Bifrost becomes your default browser and sends each link to the right browser, p
 - Each client's tools in its own Firefox container
 - Video calls in the one browser where your camera and microphone already work
 
-macOS only for now, Linux is planned.
+macOS only for now, Linux is planned. Tested so far with [Helium](https://helium.computer) and [Zen](https://zen-browser.app); other Chromium- and Firefox-based browsers should work the same way.
 
 ## Install
 
