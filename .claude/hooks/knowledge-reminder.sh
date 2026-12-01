@@ -4,7 +4,11 @@ cd "$CLAUDE_PROJECT_DIR" || exit 0
 [ -f docs/knowledge/index.md ] || exit 0
 diff=$(git diff HEAD)
 printf '%s\n' "$diff" | grep -Eq '^diff --git a/(docs/knowledge/|AGENTS\.md |\.claude/rules/)' && exit 0
-state=$({ pwd; git rev-parse HEAD; printf '%s' "$diff"; } | shasum | cut -c1-40)
+state=$({
+	pwd
+	git rev-parse HEAD
+	printf '%s' "$diff"
+} | shasum | cut -c1-40)
 dir="${TMPDIR:-/tmp}"
 marker="$dir/claude-knowledge-$state"
 [ -f "$marker" ] && exit 0

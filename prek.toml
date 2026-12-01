@@ -1,5 +1,19 @@
 [[repos]]
+repo = "builtin"
+hooks = [
+  { id = "trailing-whitespace" },
+  { id = "end-of-file-fixer" },
+  { id = "check-toml" },
+  { id = "check-yaml" },
+  { id = "check-merge-conflict" },
+]
+
+[[repos]]
 repo = "local"
 hooks = [
   { id = "agent-docs", name = "agent docs", entry = "scripts/check_agent_docs.py --covered src", language = "script", pass_filenames = false, always_run = true },
+  { id = "cargo-fmt", name = "cargo fmt", entry = "cargo fmt --all", language = "system", types = ["rust"], pass_filenames = false },
+  { id = "cargo-clippy", name = "cargo clippy", entry = "cargo clippy --all-targets -- -D warnings", language = "system", types = ["rust"], pass_filenames = false },
+  { id = "shfmt", name = "shfmt", entry = "shfmt -w", language = "system", types = ["shell"] },
+  { id = "shellcheck", name = "shellcheck", entry = "shellcheck", language = "system", types = ["shell"] },
 ]
