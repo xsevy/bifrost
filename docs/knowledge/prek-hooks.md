@@ -7,10 +7,10 @@
 ## Decision
 
 - Shell hooks are upstream and pinned so everyone runs the same version without installing anything: `scop/pre-commit-shfmt` and `shellcheck-py/shellcheck-py`; `koalaman/shellcheck-precommit` was turned down because it runs through Docker.
-- `cargo fmt` and `cargo clippy` stay local: they must use the project's toolchain, and the upstream wrappers such as `doublify/pre-commit-rust` are abandoned.
+- `cargo fmt` and `cargo clippy` stay local: `doublify/pre-commit-rust` was turned down because its hooks are only `language: system` calls of the same `cargo` commands, so it adds a remote repo for nothing, and its last commit is from September 2020.
 - `max-lines` is local because no upstream hook limits the line count of a file; it covers every text file except `*.lock`.
 
 ## How to verify
 
-- `prek run --all-files`
-- `grep -n 'repo = ' prek.toml`
+- `grep -n 'repo = ' prek.toml` lists `builtin`, the pinned upstream repos and `local`, with `max-lines`, `cargo-fmt` and `cargo-clippy` among the local hooks
+- `gh api repos/doublify/pre-commit-rust/contents/.pre-commit-hooks.yaml --jq .content | base64 -d` still shows only `language: system` cargo calls

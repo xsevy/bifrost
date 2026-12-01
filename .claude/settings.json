@@ -1,4 +1,12 @@
 {
+  "permissions": {
+    "deny": [
+      "Bash(prek run --all-files*)",
+      "Bash(prek run -a*)",
+      "Bash(prek --all-files*)",
+      "Bash(prek -a*)"
+    ]
+  },
   "hooks": {
     "SessionStart": [
       {
