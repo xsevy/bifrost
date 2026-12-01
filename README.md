@@ -22,3 +22,9 @@ browser = "com.google.Chrome"
 ```
 
 Edit the file by hand or with `bifrost config add`, `remove`, `default` and `show`, which keep your comments; `bifrost config match <url>` shows which rule opens a link.
+
+## Open
+
+`bifrost open <url>` opens the link with the target the config picks, or with `--browser`, `--profile` and `--container` given on the command line. A rule naming a browser, profile or container that no longer exists opens the link in the system default browser with a warning.
+
+Firefox-based browsers cannot open a link in a container from the command line, so containers need the [Open external links in a container](https://addons.mozilla.org/firefox/addon/open-url-in-container/) extension enabled in that profile; without it `bifrost open` fails instead of opening the link outside the container.

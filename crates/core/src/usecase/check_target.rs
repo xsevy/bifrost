@@ -1,5 +1,5 @@
 use crate::Error;
-use crate::domain::Target;
+use crate::domain::{ResolvedTarget, Target};
 use crate::ports::{BrowserCatalog, ContainerCatalog, ProfileCatalog};
 
 pub(super) fn check_target(
@@ -7,17 +7,20 @@ pub(super) fn check_target(
     profiles: &impl ProfileCatalog,
     containers: &impl ContainerCatalog,
     target: &Target,
-) -> Result<(), Error> {
+) -> Result<ResolvedTarget, Error> {
     let browser = browsers
         .list()?
         .into_iter()
         .find(|b| b.id == target.browser)
         .ok_or_else(|| Error::UnknownBrowser(target.browser.clone()))?;
     let Some(profile_id) = &target.profile else {
-        return match target.container {
-            Some(_) => Err(Error::ContainerWithoutProfile),
-            None => Ok(()),
-        };
+        if target.container.is_some() {
+            return Err(Error::ContainerWithoutProfile);
+        }
+        return Ok(ResolvedTarget {
+            browser,
+            profile: None,
+        });
     };
     let profile = profiles
         .list(&browser)?
@@ -27,19 +30,21 @@ pub(super) fn check_target(
             browser: browser.id.clone(),
             profile: profile_id.clone(),
         })?;
-    let Some(container) = target.container else {
-        return Ok(());
-    };
-    if containers
-        .list(&browser, &profile)?
-        .iter()
-        .any(|c| c.id == container)
-    {
-        Ok(())
-    } else {
-        Err(Error::UnknownContainer {
-            profile: profile.id,
-            container,
+    let container = target
+        .container
+        .map(|id| {
+            containers
+                .list(&browser, &profile)?
+                .into_iter()
+                .find(|c| c.id == id)
+                .ok_or_else(|| Error::UnknownContainer {
+                    profile: profile.id.clone(),
+                    container: id,
+                })
         })
-    }
+        .transpose()?;
+    Ok(ResolvedTarget {
+        browser,
+        profile: Some((profile, container)),
+    })
 }

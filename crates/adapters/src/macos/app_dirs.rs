@@ -38,12 +38,24 @@ pub fn app_support_dir() -> PathBuf {
         .join("Library/Application Support")
 }
 
-pub fn chromium_dir(bundle_id: &str) -> Option<PathBuf> {
-    find_dir(CHROMIUM_DIRS, bundle_id)
+pub enum Engine {
+    Chromium(PathBuf),
+    Firefox(PathBuf),
 }
 
-pub fn firefox_dir(bundle_id: &str) -> Option<PathBuf> {
-    find_dir(FIREFOX_DIRS, bundle_id)
+impl Engine {
+    pub fn of(bundle_id: &str) -> Option<Self> {
+        find_dir(CHROMIUM_DIRS, bundle_id)
+            .map(Engine::Chromium)
+            .or_else(|| find_dir(FIREFOX_DIRS, bundle_id).map(Engine::Firefox))
+    }
+}
+
+pub fn firefox_profile_dir(bundle_id: &str, profile_id: &str) -> Option<PathBuf> {
+    match Engine::of(bundle_id)? {
+        Engine::Firefox(dir) => Some(app_support_dir().join(dir).join(profile_id)),
+        Engine::Chromium(_) => None,
+    }
 }
 
 pub fn read_parsed<T>(

@@ -4,7 +4,7 @@ use bifrost_core::Error;
 use bifrost_core::domain::{Browser, Profile};
 use bifrost_core::ports::ProfileCatalog;
 
-use super::app_dirs::{app_support_dir, chromium_dir, firefox_dir, read_parsed};
+use super::app_dirs::{Engine, app_support_dir, read_parsed};
 use crate::profile_files::{local_state_profiles, profiles_ini_profiles};
 
 type Parser = fn(&str) -> Result<Vec<Profile>, String>;
@@ -26,11 +26,10 @@ impl ProfileCatalog for MacosProfileCatalog {
 }
 
 fn profile_source(bundle_id: &str) -> Option<(PathBuf, &'static str, Parser)> {
-    chromium_dir(bundle_id)
-        .map(|dir| (dir, "Local State", local_state_profiles as Parser))
-        .or_else(|| {
-            firefox_dir(bundle_id).map(|dir| (dir, "profiles.ini", profiles_ini_profiles as Parser))
-        })
+    Some(match Engine::of(bundle_id)? {
+        Engine::Chromium(dir) => (dir, "Local State", local_state_profiles as Parser),
+        Engine::Firefox(dir) => (dir, "profiles.ini", profiles_ini_profiles as Parser),
+    })
 }
 
 #[cfg(test)]

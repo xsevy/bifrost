@@ -1,8 +1,10 @@
 use std::cell::RefCell;
 
 use crate::Error;
-use crate::domain::{Browser, Config, Container, Profile, Rule, Target};
-use crate::ports::{BrowserCatalog, ConfigStore, ContainerCatalog, ProfileCatalog};
+use crate::domain::{Browser, Config, Container, Profile, ResolvedTarget, Rule, Target};
+use crate::ports::{
+    BrowserCatalog, BrowserLauncher, ConfigStore, ContainerCatalog, ProfileCatalog,
+};
 
 #[derive(Default)]
 pub struct FakeStore(pub RefCell<Config>);
@@ -81,5 +83,29 @@ pub fn rule(pattern: &str) -> Rule {
     Rule {
         pattern: pattern.to_string(),
         target: target("zen", None, None),
+    }
+}
+
+#[derive(Default)]
+pub struct FakeLauncher(pub RefCell<Vec<String>>);
+
+impl BrowserLauncher for &FakeLauncher {
+    fn open(&self, target: &ResolvedTarget, url: &str) -> Result<(), Error> {
+        let (profile, container) = match &target.profile {
+            Some((profile, container)) => (
+                profile.id.clone(),
+                container.as_ref().map_or("-".into(), |c| c.id.to_string()),
+            ),
+            None => ("-".into(), "-".into()),
+        };
+        self.0
+            .borrow_mut()
+            .push(format!("{} {profile} {container} {url}", target.browser.id));
+        Ok(())
+    }
+
+    fn open_system(&self, url: &str) -> Result<(), Error> {
+        self.0.borrow_mut().push(format!("system {url}"));
+        Ok(())
     }
 }

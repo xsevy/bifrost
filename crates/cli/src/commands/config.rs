@@ -7,7 +7,7 @@ use bifrost_core::domain::{Resolution, Rule, Target};
 use bifrost_core::usecase::{AddRule, MatchUrl, RemoveRule, SetDefault, ShowConfig};
 use clap::{Args, Subcommand};
 
-use super::field;
+use super::{BROWSER_HELP, CONTAINER_HELP, PROFILE_HELP, field};
 
 #[derive(Subcommand)]
 pub enum ConfigCommand {
@@ -50,14 +50,14 @@ pub enum ConfigCommand {
 #[derive(Args)]
 #[group(requires = "browser")]
 pub struct TargetArgs {
-    #[arg(help = "Browser id as printed by `bifrost browsers`")]
+    #[arg(help = BROWSER_HELP)]
     browser: String,
-    #[arg(long, help = "Profile id as printed by `bifrost browsers --profiles`")]
+    #[arg(long, help = PROFILE_HELP)]
     profile: Option<String>,
     #[arg(
         long,
         requires = "profile",
-        help = "Container number as printed by `bifrost browsers --containers`"
+        help = CONTAINER_HELP
     )]
     container: Option<u32>,
 }

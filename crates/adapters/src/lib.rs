@@ -9,13 +9,14 @@ mod unsupported;
 pub use config_file::TomlConfigStore;
 #[cfg(target_os = "macos")]
 pub use macos::{
-    MacosBrowserCatalog as PlatformBrowserCatalog,
+    MacosBrowserCatalog as PlatformBrowserCatalog, MacosBrowserLauncher as PlatformBrowserLauncher,
     MacosContainerCatalog as PlatformContainerCatalog,
     MacosProfileCatalog as PlatformProfileCatalog,
 };
 #[cfg(not(target_os = "macos"))]
 pub use unsupported::{
     UnsupportedBrowserCatalog as PlatformBrowserCatalog,
+    UnsupportedBrowserLauncher as PlatformBrowserLauncher,
     UnsupportedContainerCatalog as PlatformContainerCatalog,
     UnsupportedProfileCatalog as PlatformProfileCatalog,
 };
