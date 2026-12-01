@@ -1,0 +1,4 @@
+# bifrost
+
+- Layer rules live in `.claude/rules/`, each with the paths it covers in its `paths:` front matter; a new rule that applies only to some files goes there, not here
+- Knowledge neither the code nor the rules record lives in `docs/knowledge/`, one note per topic listed in `index.md`, written only through the `learn` skill; a rule or note the code contradicts is corrected or removed in the same change
