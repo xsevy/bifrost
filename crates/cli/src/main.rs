@@ -2,6 +2,7 @@ mod commands;
 
 use clap::{Parser, Subcommand};
 use commands::config::ConfigCommand;
+use commands::open::OpenArgs;
 
 #[derive(Parser)]
 #[command(name = "bifrost", version, about)]
@@ -24,6 +25,8 @@ enum Command {
         #[command(subcommand)]
         command: ConfigCommand,
     },
+    #[command(about = "Open a link in the browser, profile or container the config picks")]
+    Open(OpenArgs),
 }
 
 fn main() -> anyhow::Result<()> {
@@ -33,5 +36,6 @@ fn main() -> anyhow::Result<()> {
             containers,
         } => commands::browsers::run(profiles, containers),
         Command::Config { command } => commands::config::run(command),
+        Command::Open(args) => commands::open::run(args),
     }
 }
