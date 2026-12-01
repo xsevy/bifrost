@@ -19,23 +19,23 @@ impl<S: ConfigStore, C: BrowserCatalog, R: DefaultBrowserRegistry> RegisterAsDef
     pub fn execute(&self) -> Result<Option<String>, Error> {
         let mut config = self.store.load()?;
         if config.system_browser.is_none() {
-            let browsers = self.browsers.list()?;
-            let previous = self.registry.current()?.into_iter().find_map(|id| {
-                if id.eq_ignore_ascii_case(self.registry.own_id()) {
-                    return None;
-                }
-                browsers
-                    .iter()
-                    .find(|b| b.id.eq_ignore_ascii_case(&id))
-                    .map(|b| b.id.clone())
-            });
-            if let Some(previous) = previous {
-                config.system_browser = Some(previous);
+            config.system_browser = self.previous_browser()?;
+            if config.system_browser.is_some() {
                 self.store.save(&config)?;
             }
         }
         self.registry.make_own_default()?;
         Ok(config.system_browser)
+    }
+
+    fn previous_browser(&self) -> Result<Option<String>, Error> {
+        let browsers = self.browsers.list()?;
+        Ok(self.registry.current()?.into_iter().find_map(|id| {
+            browsers
+                .iter()
+                .find(|b| b.id.eq_ignore_ascii_case(&id))
+                .map(|b| b.id.clone())
+        }))
     }
 }
 
@@ -61,17 +61,13 @@ mod tests {
     }
 
     impl DefaultBrowserRegistry for &FakeRegistry {
-        fn own_id(&self) -> &str {
-            "dev.bifrost.Bifrost"
-        }
-
         fn current(&self) -> Result<Vec<String>, Error> {
             Ok(self.current.borrow().clone())
         }
 
         fn make_own_default(&self) -> Result<(), Error> {
             self.registered.set(true);
-            *self.current.borrow_mut() = vec![self.own_id().to_string()];
+            *self.current.borrow_mut() = vec!["dev.bifrost.Bifrost".to_string()];
             Ok(())
         }
     }

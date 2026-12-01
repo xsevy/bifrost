@@ -40,7 +40,7 @@ impl<S: ConfigStore, C: BrowserCatalog, P: ProfileCatalog, K: ContainerCatalog, 
         let target = match resolve(config, url) {
             Resolution::Rule { rule, .. } => rule.target,
             Resolution::Default(target) => target,
-            Resolution::System => return self.open_system(system_browser, url, vec![]),
+            Resolution::System(browser) => return self.open_system(browser, url, vec![]),
         };
         match self.check(&target) {
             Ok(resolved) => self.launcher.open(&resolved, url).map(|()| vec![]),

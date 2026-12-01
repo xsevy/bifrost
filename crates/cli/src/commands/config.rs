@@ -121,7 +121,8 @@ pub fn run(command: ConfigCommand) -> anyhow::Result<()> {
                 writeln!(out, "{}", rule_fields(position, &rule))?
             }
             Resolution::Default(target) => writeln!(out, "default\t{}", target_fields(&target))?,
-            Resolution::System => writeln!(out, "system")?,
+            Resolution::System(Some(browser)) => writeln!(out, "system\t{}", field(&browser))?,
+            Resolution::System(None) => writeln!(out, "system")?,
         },
     }
     Ok(())

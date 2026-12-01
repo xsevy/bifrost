@@ -24,7 +24,6 @@ pub trait BrowserLauncher {
 }
 
 pub trait DefaultBrowserRegistry {
-    fn own_id(&self) -> &str;
     fn current(&self) -> Result<Vec<String>, Error>;
     fn make_own_default(&self) -> Result<(), Error>;
 }

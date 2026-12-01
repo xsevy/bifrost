@@ -29,9 +29,10 @@ pub(super) fn resolve(config: Config, url: &str) -> Resolution {
             rule,
         };
     }
-    config
-        .default
-        .map_or(Resolution::System, Resolution::Default)
+    match config.default {
+        Some(target) => Resolution::Default(target),
+        None => Resolution::System(config.system_browser),
+    }
 }
 
 struct Subject {
@@ -171,7 +172,15 @@ mod tests {
             MatchUrl::new(&store)
                 .execute("https://example.com")
                 .unwrap(),
-            Resolution::System
+            Resolution::System(None)
+        );
+
+        store.0.borrow_mut().system_browser = Some("zen".into());
+        assert_eq!(
+            MatchUrl::new(&store)
+                .execute("https://example.com")
+                .unwrap(),
+            Resolution::System(Some("zen".into()))
         );
 
         store.0.borrow_mut().default = Some(target("zen", None, None));

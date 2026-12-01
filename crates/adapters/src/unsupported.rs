@@ -44,10 +44,6 @@ impl BrowserLauncher for UnsupportedBrowserLauncher {
 pub struct UnsupportedDefaultBrowserRegistry;
 
 impl DefaultBrowserRegistry for UnsupportedDefaultBrowserRegistry {
-    fn own_id(&self) -> &str {
-        ""
-    }
-
     fn current(&self) -> Result<Vec<String>, Error> {
         Err(Error::UnsupportedPlatform)
     }

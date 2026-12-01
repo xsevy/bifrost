@@ -1,6 +1,5 @@
 use std::fs::{self, OpenOptions};
-use std::io::Write;
-use std::path::PathBuf;
+use std::io::{ErrorKind, Write};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use bifrost_adapters::{
@@ -40,13 +39,13 @@ fn open(url: &str) -> Result<Vec<Error>, Error> {
 }
 
 fn log(line: &str) {
-    let Some(dir) = std::env::home_dir().map(|home| home.join("Library/Logs/bifrost")) else {
-        return;
-    };
-    let _ = append(dir, line);
+    let _ = append(line);
 }
 
-fn append(dir: PathBuf, line: &str) -> std::io::Result<()> {
+fn append(line: &str) -> std::io::Result<()> {
+    let dir = std::env::home_dir()
+        .ok_or(ErrorKind::NotFound)?
+        .join("Library/Logs/bifrost");
     fs::create_dir_all(&dir)?;
     let seconds = SystemTime::now()
         .duration_since(UNIX_EPOCH)

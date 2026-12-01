@@ -30,5 +30,5 @@ pub struct Config {
 pub enum Resolution {
     Rule { position: usize, rule: Rule },
     Default(Target),
-    System,
+    System(Option<String>),
 }

@@ -112,32 +112,13 @@ fn check_keys(table: &dyn TableLike, allowed: &[&str], at: &str) -> Result<(), S
 }
 
 pub fn update(doc: &mut DocumentMut, config: &Config) {
-    match &config.default {
-        Some(target) => {
-            if !doc.get("default").is_some_and(Item::is_table) {
-                doc.insert("default", Item::Table(Table::new()));
-            }
-            if let Some(table) = doc["default"].as_table_mut() {
-                set_target(table, target);
-            }
-        }
-        None => {
-            doc.remove("default");
-        }
-    }
-    match &config.system_browser {
-        Some(browser) => {
-            if !doc.get("system").is_some_and(Item::is_table) {
-                doc.insert("system", Item::Table(Table::new()));
-            }
-            if let Some(table) = doc["system"].as_table_mut() {
-                set(table, "browser", Some(browser));
-            }
-        }
-        None => {
-            doc.remove("system");
-        }
-    }
+    update_section(doc, "default", config.default.as_ref(), set_target);
+    update_section(
+        doc,
+        "system",
+        config.system_browser.as_deref(),
+        |table, browser| set(table, "browser", Some(browser)),
+    );
     let mut old = match doc.remove("rule") {
         Some(Item::ArrayOfTables(old)) => old.into_iter().collect(),
         _ => vec![],
@@ -156,6 +137,24 @@ pub fn update(doc: &mut DocumentMut, config: &Config) {
     }
     if !rules.is_empty() {
         doc.insert("rule", Item::ArrayOfTables(rules));
+    }
+}
+
+fn update_section<T: ?Sized>(
+    doc: &mut DocumentMut,
+    key: &str,
+    value: Option<&T>,
+    fill: impl FnOnce(&mut Table, &T),
+) {
+    let Some(value) = value else {
+        doc.remove(key);
+        return;
+    };
+    if !doc.get(key).is_some_and(Item::is_table) {
+        doc.insert(key, Item::Table(Table::new()));
+    }
+    if let Some(table) = doc[key].as_table_mut() {
+        fill(table, value);
     }
 }
 
