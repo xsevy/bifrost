@@ -12,11 +12,14 @@ struct Cli {
 #[derive(Subcommand)]
 enum Command {
     #[command(about = "List installed browsers")]
-    Browsers,
+    Browsers {
+        #[arg(long, help = "Also list each browser's profiles")]
+        profiles: bool,
+    },
 }
 
 fn main() -> anyhow::Result<()> {
     match Cli::parse().command {
-        Command::Browsers => commands::browsers::run(),
+        Command::Browsers { profiles } => commands::browsers::run(profiles),
     }
 }

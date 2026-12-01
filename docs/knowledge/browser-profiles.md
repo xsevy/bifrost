@@ -1,0 +1,18 @@
+# Browser profiles
+
+## Context
+
+`bifrost browsers --profiles` lists each browser with its profiles. Chromium browsers keep them in `Local State` under `profile.info_cache`, Firefox-based ones in `profiles.ini` sections `[Profile<N>]`. The macOS adapter maps a bundle id to its directory under `~/Library/Application Support` in `CHROMIUM_DIRS` and `FIREFOX_DIRS`.
+
+## Decision
+
+- `Profile.id` is an opaque adapter token: the profile directory name for Chromium (`--profile-directory`), the `Path` value for Firefox, relative or absolute as written. `IsRelative` is not resolved; a future launch use case resolves the id again in the adapter.
+- Firefox release, Developer Edition and Nightly share `Firefox/profiles.ini`, so each of them lists all its profiles. The user chose this over scoping profiles per install through `[Install<hash>]`, whose hash of the install path is undocumented.
+- Browsers missing from both tables, like Safari and Tor Browser (one profile by design), have no profiles.
+- A missing profile file means no profiles. Any other read or parse error becomes `Error::UnreadableProfiles`; `ListBrowserProfiles` keeps the browser with no profiles and the error, and the CLI prints a warning on stderr and still exits 0, so one broken file does not hide the other browsers.
+- Turned down for now: a browser engine mapping shared between platforms, since only macOS exists, and typed serde deserialization of `Local State`, which adds a proc-macro dependency to save milliseconds.
+
+## How to verify
+
+- `cargo run -q -- browsers --profiles` lists profiles under Chromium-based browsers and Zen.
+- `grep -n "UnreadableProfiles" crates/core/src/error.rs crates/adapters/src/macos/profile_catalog.rs`
