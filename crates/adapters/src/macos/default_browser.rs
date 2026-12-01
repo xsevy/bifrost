@@ -4,7 +4,7 @@ use bifrost_core::ports::DefaultBrowserRegistry;
 use super::OWN_BUNDLE_ID;
 use super::launch_services::{default_handler, set_default_handler};
 
-const SCHEMES: [&str; 2] = ["http", "https"];
+const SCHEMES: [&str; 2] = ["https", "http"];
 const APPLICATION_NOT_FOUND: i32 = -10814;
 
 pub struct MacosDefaultBrowserRegistry;
@@ -14,8 +14,10 @@ impl DefaultBrowserRegistry for MacosDefaultBrowserRegistry {
         OWN_BUNDLE_ID
     }
 
-    fn current(&self) -> Result<Option<String>, Error> {
-        Ok(default_handler("http"))
+    fn current(&self) -> Result<Vec<String>, Error> {
+        let mut handlers: Vec<String> = SCHEMES.into_iter().filter_map(default_handler).collect();
+        handlers.dedup();
+        Ok(handlers)
     }
 
     fn make_own_default(&self) -> Result<(), Error> {

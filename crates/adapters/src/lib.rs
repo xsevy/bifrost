@@ -12,7 +12,8 @@ pub use macos::{
     MacosBrowserCatalog as PlatformBrowserCatalog, MacosBrowserLauncher as PlatformBrowserLauncher,
     MacosContainerCatalog as PlatformContainerCatalog,
     MacosDefaultBrowserRegistry as PlatformDefaultBrowserRegistry,
-    MacosLinkReceiver as PlatformLinkReceiver, MacosProfileCatalog as PlatformProfileCatalog,
+    MacosLinkReceiver as PlatformLinkReceiver, MacosNotifier as PlatformNotifier,
+    MacosProfileCatalog as PlatformProfileCatalog,
 };
 #[cfg(not(target_os = "macos"))]
 pub use unsupported::{
@@ -20,6 +21,6 @@ pub use unsupported::{
     UnsupportedBrowserLauncher as PlatformBrowserLauncher,
     UnsupportedContainerCatalog as PlatformContainerCatalog,
     UnsupportedDefaultBrowserRegistry as PlatformDefaultBrowserRegistry,
-    UnsupportedLinkReceiver as PlatformLinkReceiver,
+    UnsupportedLinkReceiver as PlatformLinkReceiver, UnsupportedNotifier as PlatformNotifier,
     UnsupportedProfileCatalog as PlatformProfileCatalog,
 };

@@ -15,14 +15,14 @@ pub enum ConfigCommand {
     Path,
     #[command(about = "Print the default target and the numbered rules")]
     Show,
-    #[command(about = "Set the target used when no rule matches, instead of the system default")]
+    #[command(about = "Set the target used when no rule matches, instead of the system browser")]
     Default {
         #[command(flatten)]
         target: Option<TargetArgs>,
         #[arg(
             long,
             conflicts_with = "browser",
-            help = "Go back to the system default browser"
+            help = "Go back to the system browser"
         )]
         clear: bool,
     },

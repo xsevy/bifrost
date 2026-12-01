@@ -5,40 +5,38 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use bifrost_adapters::{
     PlatformBrowserCatalog, PlatformBrowserLauncher, PlatformContainerCatalog,
-    PlatformLinkReceiver, PlatformProfileCatalog, TomlConfigStore,
+    PlatformLinkReceiver, PlatformNotifier, PlatformProfileCatalog, TomlConfigStore,
 };
 use bifrost_core::Error;
-use bifrost_core::ports::LinkReceiver;
+use bifrost_core::ports::{LinkReceiver, Notifier};
 use bifrost_core::usecase::OpenUrl;
 
 fn main() -> Result<(), Error> {
-    PlatformLinkReceiver.run(Box::new(|url| {
-        for line in open(url) {
-            log(&line);
+    PlatformLinkReceiver.run(Box::new(|url| match open(url) {
+        Ok(warnings) => {
+            for warning in warnings {
+                log(&format!("warning: {warning} for {url}, falling back"));
+            }
+        }
+        Err(error) => {
+            let message = format!("cannot open {url}: {error}");
+            log(&format!("error: {message}"));
+            if let Err(error) = PlatformNotifier.notify(&message) {
+                log(&format!("error: {error}"));
+            }
         }
     }))
 }
 
-fn open(url: &str) -> Vec<String> {
-    let opened = TomlConfigStore::from_env().and_then(|store| {
-        OpenUrl::new(
-            store,
-            PlatformBrowserCatalog,
-            PlatformProfileCatalog,
-            PlatformContainerCatalog,
-            PlatformBrowserLauncher,
-        )
-        .execute(url, None)
-    });
-    match opened {
-        Ok(warnings) => warnings
-            .iter()
-            .map(|warning| {
-                format!("warning: {warning}, opened {url} in the system browser instead")
-            })
-            .collect(),
-        Err(error) => vec![format!("error: cannot open {url}: {error}")],
-    }
+fn open(url: &str) -> Result<Vec<Error>, Error> {
+    OpenUrl::new(
+        TomlConfigStore::from_env()?,
+        PlatformBrowserCatalog,
+        PlatformProfileCatalog,
+        PlatformContainerCatalog,
+        PlatformBrowserLauncher,
+    )
+    .execute(url, None)
 }
 
 fn log(line: &str) {

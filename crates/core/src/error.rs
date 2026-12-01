@@ -44,6 +44,7 @@ pub enum Error {
         reason: String,
     },
     ReceiveFailed(String),
+    NotifyFailed(String),
 }
 
 impl fmt::Display for Error {
@@ -95,6 +96,7 @@ impl fmt::Display for Error {
                 write!(f, "cannot make bifrost the default browser: {reason}")
             }
             Error::ReceiveFailed(reason) => write!(f, "cannot receive links: {reason}"),
+            Error::NotifyFailed(reason) => write!(f, "cannot show a notification: {reason}"),
         }
     }
 }

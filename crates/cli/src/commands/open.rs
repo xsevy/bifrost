@@ -45,7 +45,7 @@ pub fn run(args: OpenArgs) -> anyhow::Result<()> {
     )
     .execute(&args.url, target)?;
     for warning in warnings {
-        eprintln!("warning: {warning}, opened in the system browser instead");
+        eprintln!("warning: {warning}, falling back");
     }
     Ok(())
 }
