@@ -17,6 +17,7 @@ pub enum Error {
         path: String,
         reason: String,
     },
+    ConfigChanged(String),
     InvalidPattern(String),
     DuplicateRule(String),
     RuleNotFound(String),
@@ -47,12 +48,16 @@ impl fmt::Display for Error {
                 write!(f, "cannot write {what} to {path}: {reason}")
             }
             Error::InvalidConfig { path, reason } => write!(f, "invalid config {path}: {reason}"),
-            Error::InvalidPattern(pattern) => {
+            Error::ConfigChanged(path) => {
                 write!(
                     f,
-                    "invalid pattern {pattern:?}: expected host/path without scheme"
+                    "{path} changed while bifrost was editing it, run the command again"
                 )
             }
+            Error::InvalidPattern(pattern) => write!(
+                f,
+                "invalid pattern {pattern:?}: expected host/path without scheme, query or fragment"
+            ),
             Error::DuplicateRule(pattern) => write!(f, "a rule for {pattern:?} already exists"),
             Error::RuleNotFound(pattern) => write!(f, "no rule for {pattern:?}"),
             Error::PositionOutOfRange { position, len } => {

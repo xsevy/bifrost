@@ -25,12 +25,17 @@ impl<S: ConfigStore, C: BrowserCatalog, P: ProfileCatalog, K: ContainerCatalog>
     pub fn execute(&self, rule: Rule, position: Option<usize>) -> Result<(), Error> {
         if rule.pattern.is_empty()
             || rule.pattern.contains("://")
+            || rule.pattern.contains(['?', '#'])
             || rule.pattern.contains(char::is_whitespace)
         {
             return Err(Error::InvalidPattern(rule.pattern));
         }
         let mut config = self.store.load()?;
-        if config.rules.iter().any(|r| r.pattern == rule.pattern) {
+        if config
+            .rules
+            .iter()
+            .any(|r| r.pattern.to_lowercase() == rule.pattern.to_lowercase())
+        {
             return Err(Error::DuplicateRule(rule.pattern));
         }
         let len = config.rules.len();
@@ -96,9 +101,14 @@ mod tests {
             ),
             (rule(""), None, Error::InvalidPattern(String::new())),
             (
-                rule("github.com/*"),
+                rule("x.com/watch?v=*"),
                 None,
-                Error::DuplicateRule("github.com/*".to_string()),
+                Error::InvalidPattern("x.com/watch?v=*".to_string()),
+            ),
+            (
+                rule("GitHub.com/*"),
+                None,
+                Error::DuplicateRule("GitHub.com/*".to_string()),
             ),
             (
                 rule("x.com/*"),

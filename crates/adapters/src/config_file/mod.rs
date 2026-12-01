@@ -1,3 +1,4 @@
+use std::cell::RefCell;
 use std::ffi::OsString;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -12,11 +13,15 @@ mod document;
 
 pub struct TomlConfigStore {
     path: PathBuf,
+    loaded: RefCell<Option<String>>,
 }
 
 impl TomlConfigStore {
     pub fn new(path: PathBuf) -> Self {
-        Self { path }
+        Self {
+            path,
+            loaded: RefCell::new(None),
+        }
     }
 
     pub fn from_env() -> Result<Self, Error> {
@@ -33,30 +38,41 @@ impl TomlConfigStore {
         &self.path
     }
 
-    fn read(&self) -> Result<DocumentMut, Error> {
-        let text = match fs::read_to_string(&self.path) {
-            Ok(text) => text,
-            Err(e) if e.kind() == ErrorKind::NotFound => String::new(),
-            Err(e) => {
-                return Err(Error::Unreadable {
-                    what: "config",
-                    path: self.display(),
-                    reason: e.to_string(),
-                });
-            }
-        };
+    fn read_text(&self) -> Result<String, Error> {
+        match fs::read_to_string(&self.path) {
+            Ok(text) => Ok(text),
+            Err(e) if e.kind() == ErrorKind::NotFound => Ok(String::new()),
+            Err(e) => Err(Error::Unreadable {
+                what: "config",
+                path: self.display(),
+                reason: e.to_string(),
+            }),
+        }
+    }
+
+    fn parse(&self, text: &str) -> Result<DocumentMut, Error> {
         text.parse()
             .map_err(|e: toml_edit::TomlError| self.invalid(e.to_string()))
     }
 
     fn write(&self, text: &str) -> std::io::Result<()> {
-        if let Some(dir) = self.path.parent() {
+        let target = match fs::canonicalize(&self.path) {
+            Ok(target) => target,
+            Err(e) if e.kind() == ErrorKind::NotFound => self.path.clone(),
+            Err(e) => return Err(e),
+        };
+        if let Some(dir) = target.parent() {
             fs::create_dir_all(dir)?;
         }
-        let mut tmp = self.path.clone().into_os_string();
-        tmp.push(".tmp");
+        let mut tmp = target.clone().into_os_string();
+        tmp.push(format!(".{}.tmp", std::process::id()));
         fs::write(&tmp, text)?;
-        fs::rename(&tmp, &self.path)
+        if let Ok(metadata) = fs::metadata(&target) {
+            fs::set_permissions(&tmp, metadata.permissions())?;
+        }
+        fs::rename(&tmp, &target).inspect_err(|_| {
+            let _ = fs::remove_file(&tmp);
+        })
     }
 
     fn display(&self) -> String {
@@ -73,17 +89,32 @@ impl TomlConfigStore {
 
 impl ConfigStore for TomlConfigStore {
     fn load(&self) -> Result<Config, Error> {
-        document::parse(&self.read()?).map_err(|reason| self.invalid(reason))
+        let text = self.read_text()?;
+        let config = document::parse(&self.parse(&text)?).map_err(|reason| self.invalid(reason))?;
+        *self.loaded.borrow_mut() = Some(text);
+        Ok(config)
     }
 
     fn save(&self, config: &Config) -> Result<(), Error> {
-        let mut doc = self.read()?;
+        let text = self.read_text()?;
+        if self
+            .loaded
+            .borrow()
+            .as_ref()
+            .is_some_and(|loaded| *loaded != text)
+        {
+            return Err(Error::ConfigChanged(self.display()));
+        }
+        let mut doc = self.parse(&text)?;
         document::update(&mut doc, config);
-        self.write(&doc.to_string()).map_err(|e| Error::Unwritable {
+        let text = doc.to_string();
+        self.write(&text).map_err(|e| Error::Unwritable {
             what: "config",
             path: self.display(),
             reason: e.to_string(),
-        })
+        })?;
+        *self.loaded.borrow_mut() = Some(text);
+        Ok(())
     }
 }
 
@@ -140,6 +171,41 @@ mod tests {
             Err(Error::InvalidConfig { .. })
         ));
         assert_eq!(fs::read_to_string(path).unwrap(), "rules = [");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn save_writes_through_symlink_and_keeps_permissions() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::tempdir().unwrap();
+        let real = dir.path().join("dotfiles.toml");
+        fs::write(&real, "").unwrap();
+        fs::set_permissions(&real, fs::Permissions::from_mode(0o600)).unwrap();
+        let link = dir.path().join("config.toml");
+        std::os::unix::fs::symlink(&real, &link).unwrap();
+
+        TomlConfigStore::new(link.clone()).save(&config()).unwrap();
+
+        assert!(fs::symlink_metadata(&link).unwrap().is_symlink());
+        assert_eq!(TomlConfigStore::new(real.clone()).load(), Ok(config()));
+        let mode = fs::metadata(&real).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o600);
+    }
+
+    #[test]
+    fn save_refuses_when_file_changed_since_load() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        let store = TomlConfigStore::new(path.clone());
+        store.load().unwrap();
+        fs::write(&path, "# edited by hand\n").unwrap();
+
+        assert_eq!(
+            store.save(&config()),
+            Err(Error::ConfigChanged(path.display().to_string()))
+        );
+        assert_eq!(fs::read_to_string(path).unwrap(), "# edited by hand\n");
     }
 
     #[test]

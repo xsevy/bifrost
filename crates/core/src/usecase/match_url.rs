@@ -31,18 +31,41 @@ impl<S: ConfigStore> MatchUrl<S> {
     }
 }
 
-fn url_subject(url: &str) -> String {
-    let rest = url.split_once("://").map_or(url, |(_, rest)| rest);
+struct Subject {
+    with_port: String,
+    without_port: String,
+}
+
+fn url_subject(url: &str) -> Subject {
+    let url = url.replace('\\', "/").to_lowercase();
+    let rest = url.split_once("://").map_or(url.as_str(), |(_, rest)| rest);
     let rest = rest.split(['?', '#']).next().unwrap_or_default();
     let (authority, path) = rest.find('/').map_or((rest, "/"), |i| rest.split_at(i));
     let host = authority
         .rsplit_once('@')
         .map_or(authority, |(_, host)| host);
-    format!("{host}{path}").to_lowercase()
+    let bare_host = match host.rsplit_once(':') {
+        Some((bare, port)) if !port.is_empty() && port.bytes().all(|b| b.is_ascii_digit()) => bare,
+        _ => host,
+    };
+    Subject {
+        with_port: format!("{host}{path}"),
+        without_port: format!("{bare_host}{path}"),
+    }
 }
 
-fn pattern_matches(pattern: &str, subject: &str) -> bool {
+fn pattern_matches(pattern: &str, subject: &Subject) -> bool {
     let pattern = pattern.to_lowercase();
+    let host = pattern.split('/').next().unwrap_or_default();
+    let names_port = host
+        .rsplit_once(']')
+        .map_or(host, |(_, after)| after)
+        .contains(':');
+    let subject = if names_port {
+        &subject.with_port
+    } else {
+        &subject.without_port
+    };
     if pattern.contains('/') {
         glob_matches(&pattern, subject)
     } else {
@@ -99,6 +122,10 @@ mod tests {
             Some(1)
         );
         assert_eq!(position(&store, "https://github.com/?q=acme/"), None);
+        assert_eq!(
+            position(&store, "https://evil.com\\@github.com/acme/x"),
+            None
+        );
     }
 
     #[test]
@@ -108,6 +135,20 @@ mod tests {
         assert_eq!(position(&store, "https://docs.example.com/a/b"), Some(1));
         assert_eq!(position(&store, "https://example.com/a"), None);
         assert_eq!(position(&store, "https://docs.example.com.evil.io/"), None);
+    }
+
+    #[test]
+    fn pattern_without_port_matches_any_port_and_with_port_only_that_one() {
+        let store = FakeStore::with_rules(vec![
+            rule("localhost:3000"),
+            rule("localhost"),
+            rule("[::1]"),
+        ]);
+
+        assert_eq!(position(&store, "http://localhost:3000/app"), Some(1));
+        assert_eq!(position(&store, "http://localhost:8080/app"), Some(2));
+        assert_eq!(position(&store, "http://localhost/app"), Some(2));
+        assert_eq!(position(&store, "http://[::1]:8080/"), Some(3));
     }
 
     #[test]

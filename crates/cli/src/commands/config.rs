@@ -136,7 +136,7 @@ fn target_fields(target: &Target) -> String {
     format!(
         "{}\t{}\t{}",
         field(&target.browser),
-        target.profile.as_deref().map_or("-".to_string(), field),
-        target.container.map_or("-".to_string(), |c| c.to_string())
+        target.profile.as_deref().map_or(String::new(), field),
+        target.container.map_or(String::new(), |c| c.to_string())
     )
 }

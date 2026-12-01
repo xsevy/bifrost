@@ -16,7 +16,7 @@ impl<S: ConfigStore> RemoveRule<S> {
         let index = config
             .rules
             .iter()
-            .position(|r| r.pattern == pattern)
+            .position(|r| r.pattern.to_lowercase() == pattern.to_lowercase())
             .ok_or_else(|| Error::RuleNotFound(pattern.to_string()))?;
         let removed = config.rules.remove(index);
         self.store.save(&config)?;
@@ -34,7 +34,7 @@ mod tests {
         let store = FakeStore::with_rules(vec![rule("a.com/*"), rule("b.com/*")]);
 
         assert_eq!(
-            RemoveRule::new(&store).execute("a.com/*"),
+            RemoveRule::new(&store).execute("A.com/*"),
             Ok(rule("a.com/*"))
         );
         assert_eq!(store.patterns(), ["b.com/*"]);
