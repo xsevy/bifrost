@@ -1,5 +1,4 @@
 use std::ffi::OsString;
-use std::process::{Command, Stdio};
 
 use bifrost_core::Error;
 use bifrost_core::domain::{Container, ResolvedTarget};
@@ -7,6 +6,8 @@ use bifrost_core::ports::BrowserLauncher;
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 
 use super::app_dirs::{Engine, firefox_profile_dir, read_parsed};
+use super::launch_services::default_handler;
+use super::{OWN_BUNDLE_ID, run};
 use crate::profile_files::extensions_json_active_ids;
 
 const CONTAINER_EXTENSION_ID: &str = "{f069aec0-43c5-4bbf-b6b4-df95c4326b98}";
@@ -22,6 +23,15 @@ impl BrowserLauncher for MacosBrowserLauncher {
     }
 
     fn open_system(&self, url: &str) -> Result<(), Error> {
+        let scheme = url.split_once(':').map_or("https", |(scheme, _)| scheme);
+        if default_handler(&scheme.to_lowercase())
+            .is_some_and(|id| id.eq_ignore_ascii_case(OWN_BUNDLE_ID))
+        {
+            return Err(Error::LaunchFailed {
+                browser: None,
+                reason: "bifrost is the default browser itself, name the browser to fall back to under [system] in the config".into(),
+            });
+        }
         run_open(None, vec![url.into()])
     }
 }
@@ -78,24 +88,10 @@ fn container_link(container: &Container, url: &str) -> String {
 }
 
 fn run_open(browser: Option<&str>, args: Vec<OsString>) -> Result<(), Error> {
-    let failed = |reason: String| Error::LaunchFailed {
+    run("/usr/bin/open", args, |reason| Error::LaunchFailed {
         browser: browser.map(str::to_string),
         reason,
-    };
-    let output = Command::new("/usr/bin/open")
-        .args(args)
-        .stdout(Stdio::null())
-        .output()
-        .map_err(|e| failed(e.to_string()))?;
-    if output.status.success() {
-        return Ok(());
-    }
-    let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
-    Err(failed(if stderr.is_empty() {
-        output.status.to_string()
-    } else {
-        stderr
-    }))
+    })
 }
 
 #[cfg(test)]

@@ -1,6 +1,7 @@
 pub mod browsers;
 pub mod config;
 pub mod open;
+pub mod register;
 
 const BROWSER_HELP: &str = "Browser id as printed by `bifrost browsers`";
 const PROFILE_HELP: &str = "Profile id as printed by `bifrost browsers --profiles`";

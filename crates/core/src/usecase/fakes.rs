@@ -14,6 +14,7 @@ impl FakeStore {
         Self(RefCell::new(Config {
             default: None,
             rules,
+            system_browser: None,
         }))
     }
 

@@ -4,7 +4,11 @@ use toml_edit::{ArrayOfTables, DocumentMut, Item, Table, TableLike, value};
 const TARGET_KEYS: [&str; 3] = ["browser", "profile", "container"];
 
 pub fn parse(doc: &DocumentMut) -> Result<Config, String> {
-    check_keys(doc.as_table(), &["default", "rules"], "the top level")?;
+    check_keys(
+        doc.as_table(),
+        &["default", "rule", "system"],
+        "the top level",
+    )?;
     let default = match doc.get("default") {
         None => None,
         Some(item) => {
@@ -13,12 +17,12 @@ pub fn parse(doc: &DocumentMut) -> Result<Config, String> {
             Some(target(table, "default")?)
         }
     };
-    let rules: Vec<Rule> = match doc.get("rules") {
+    let rules: Vec<Rule> = match doc.get("rule") {
         None => vec![],
         Some(item) => rule_tables(item)?
             .into_iter()
             .enumerate()
-            .map(|(i, table)| rule(table, &format!("rules #{}", i + 1)))
+            .map(|(i, table)| rule(table, &format!("rule #{}", i + 1)))
             .collect::<Result<_, _>>()?,
     };
     for (i, rule) in rules.iter().enumerate() {
@@ -28,17 +32,29 @@ pub fn parse(doc: &DocumentMut) -> Result<Config, String> {
             .any(|r| r.pattern.to_lowercase() == pattern)
         {
             return Err(format!(
-                "pattern {:?} repeats in rules #{}",
+                "pattern {:?} repeats in rule #{}",
                 rule.pattern,
                 i + 1
             ));
         }
     }
-    Ok(Config { default, rules })
+    let system_browser = match doc.get("system") {
+        None => None,
+        Some(item) => {
+            let table = item.as_table_like().ok_or("`system` must be a table")?;
+            check_keys(table, &["browser"], "system")?;
+            string(table, "browser", "system")?
+        }
+    };
+    Ok(Config {
+        default,
+        rules,
+        system_browser,
+    })
 }
 
 fn rule_tables(item: &Item) -> Result<Vec<&dyn TableLike>, String> {
-    const EXPECTED: &str = "`rules` must be an array of tables, written as [[rules]]";
+    const EXPECTED: &str = "`rule` must be an array of tables, written as [[rule]]";
     if let Some(tables) = item.as_array_of_tables() {
         return Ok(tables.iter().map(|t| t as &dyn TableLike).collect());
     }
@@ -96,20 +112,14 @@ fn check_keys(table: &dyn TableLike, allowed: &[&str], at: &str) -> Result<(), S
 }
 
 pub fn update(doc: &mut DocumentMut, config: &Config) {
-    match &config.default {
-        Some(target) => {
-            if !doc.get("default").is_some_and(Item::is_table) {
-                doc.insert("default", Item::Table(Table::new()));
-            }
-            if let Some(table) = doc["default"].as_table_mut() {
-                set_target(table, target);
-            }
-        }
-        None => {
-            doc.remove("default");
-        }
-    }
-    let mut old = match doc.remove("rules") {
+    update_section(doc, "default", config.default.as_ref(), set_target);
+    update_section(
+        doc,
+        "system",
+        config.system_browser.as_deref(),
+        |table, browser| set(table, "browser", Some(browser)),
+    );
+    let mut old = match doc.remove("rule") {
         Some(Item::ArrayOfTables(old)) => old.into_iter().collect(),
         _ => vec![],
     };
@@ -126,7 +136,25 @@ pub fn update(doc: &mut DocumentMut, config: &Config) {
         rules.push(table);
     }
     if !rules.is_empty() {
-        doc.insert("rules", Item::ArrayOfTables(rules));
+        doc.insert("rule", Item::ArrayOfTables(rules));
+    }
+}
+
+fn update_section<T: ?Sized>(
+    doc: &mut DocumentMut,
+    key: &str,
+    value: Option<&T>,
+    fill: impl FnOnce(&mut Table, &T),
+) {
+    let Some(value) = value else {
+        doc.remove(key);
+        return;
+    };
+    if !doc.get(key).is_some_and(Item::is_table) {
+        doc.insert(key, Item::Table(Table::new()));
+    }
+    if let Some(table) = doc[key].as_table_mut() {
+        fill(table, value);
     }
 }
 

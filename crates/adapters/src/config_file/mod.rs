@@ -1,5 +1,4 @@
 use std::cell::RefCell;
-use std::ffi::OsString;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::{env, fs};
@@ -25,7 +24,7 @@ impl TomlConfigStore {
     }
 
     pub fn from_env() -> Result<Self, Error> {
-        default_path(env::var_os("XDG_CONFIG_HOME"), env::home_dir())
+        default_path(env::home_dir())
             .map(Self::new)
             .ok_or(Error::Unreadable {
                 what: "config",
@@ -118,12 +117,8 @@ impl ConfigStore for TomlConfigStore {
     }
 }
 
-fn default_path(xdg_config_home: Option<OsString>, home: Option<PathBuf>) -> Option<PathBuf> {
-    let base = xdg_config_home
-        .map(PathBuf::from)
-        .filter(|dir| dir.is_absolute())
-        .or_else(|| home.map(|home| home.join(".config")))?;
-    Some(base.join("bifrost").join("config.toml"))
+fn default_path(home: Option<PathBuf>) -> Option<PathBuf> {
+    Some(home?.join(".config").join("bifrost").join("config.toml"))
 }
 
 #[cfg(test)]
@@ -143,6 +138,7 @@ mod tests {
                     container: None,
                 },
             }],
+            system_browser: None,
         }
     }
 
@@ -162,7 +158,7 @@ mod tests {
     fn invalid_file_fails_and_is_not_overwritten() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("config.toml");
-        fs::write(&path, "rules = [").unwrap();
+        fs::write(&path, "rule = [").unwrap();
         let store = TomlConfigStore::new(path.clone());
 
         assert!(matches!(store.load(), Err(Error::InvalidConfig { .. })));
@@ -170,7 +166,7 @@ mod tests {
             store.save(&config()),
             Err(Error::InvalidConfig { .. })
         ));
-        assert_eq!(fs::read_to_string(path).unwrap(), "rules = [");
+        assert_eq!(fs::read_to_string(path).unwrap(), "rule = [");
     }
 
     #[cfg(unix)]
@@ -209,21 +205,11 @@ mod tests {
     }
 
     #[test]
-    fn path_prefers_absolute_xdg_config_home_over_home() {
-        let home = Some(PathBuf::from("/home/u"));
-
+    fn path_is_under_home_config_even_with_xdg_config_home_set() {
         assert_eq!(
-            default_path(Some("/xdg".into()), home.clone()),
-            Some(PathBuf::from("/xdg/bifrost/config.toml"))
-        );
-        assert_eq!(
-            default_path(Some("relative".into()), home.clone()),
+            default_path(Some(PathBuf::from("/home/u"))),
             Some(PathBuf::from("/home/u/.config/bifrost/config.toml"))
         );
-        assert_eq!(
-            default_path(None, home),
-            Some(PathBuf::from("/home/u/.config/bifrost/config.toml"))
-        );
-        assert_eq!(default_path(None, None), None);
+        assert_eq!(default_path(None), None);
     }
 }

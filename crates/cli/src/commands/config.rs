@@ -15,14 +15,14 @@ pub enum ConfigCommand {
     Path,
     #[command(about = "Print the default target and the numbered rules")]
     Show,
-    #[command(about = "Set the target used when no rule matches, instead of the system default")]
+    #[command(about = "Set the target used when no rule matches, instead of the system browser")]
     Default {
         #[command(flatten)]
         target: Option<TargetArgs>,
         #[arg(
             long,
             conflicts_with = "browser",
-            help = "Go back to the system default browser"
+            help = "Go back to the system browser"
         )]
         clear: bool,
     },
@@ -85,6 +85,9 @@ pub fn run(command: ConfigCommand) -> anyhow::Result<()> {
             for (i, rule) in config.rules.iter().enumerate() {
                 writeln!(out, "{}", rule_fields(i + 1, rule))?;
             }
+            if let Some(browser) = &config.system_browser {
+                writeln!(out, "system\t{}", field(browser))?;
+            }
         }
         ConfigCommand::Default { target, clear: _ } => SetDefault::new(
             store,
@@ -118,7 +121,8 @@ pub fn run(command: ConfigCommand) -> anyhow::Result<()> {
                 writeln!(out, "{}", rule_fields(position, &rule))?
             }
             Resolution::Default(target) => writeln!(out, "default\t{}", target_fields(&target))?,
-            Resolution::System => writeln!(out, "system")?,
+            Resolution::System(Some(browser)) => writeln!(out, "system\t{}", field(&browser))?,
+            Resolution::System(None) => writeln!(out, "system")?,
         },
     }
     Ok(())

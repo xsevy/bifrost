@@ -23,11 +23,12 @@ pub struct Rule {
 pub struct Config {
     pub default: Option<Target>,
     pub rules: Vec<Rule>,
+    pub system_browser: Option<String>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Resolution {
     Rule { position: usize, rule: Rule },
     Default(Target),
-    System,
+    System(Option<String>),
 }

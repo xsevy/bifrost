@@ -22,3 +22,18 @@ pub trait BrowserLauncher {
     fn open(&self, target: &ResolvedTarget, url: &str) -> Result<(), Error>;
     fn open_system(&self, url: &str) -> Result<(), Error>;
 }
+
+pub trait DefaultBrowserRegistry {
+    fn current(&self) -> Result<Vec<String>, Error>;
+    fn make_own_default(&self) -> Result<(), Error>;
+}
+
+pub type OnLink = Box<dyn FnMut(&str)>;
+
+pub trait LinkReceiver {
+    fn run(&self, on_link: OnLink) -> Result<(), Error>;
+}
+
+pub trait Notifier {
+    fn notify(&self, message: &str) -> Result<(), Error>;
+}

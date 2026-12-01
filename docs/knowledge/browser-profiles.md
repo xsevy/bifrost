@@ -15,5 +15,5 @@
 
 ## How to verify
 
-- `cargo run -q -- browsers --profiles` lists profiles under Chromium-based browsers and Zen.
+- `cargo run -q -p bifrost-cli -- browsers --profiles` lists profiles under Chromium-based browsers and Zen.
 - `grep -n "Unreadable" crates/core/src/error.rs crates/adapters/src/macos/profile_catalog.rs`
