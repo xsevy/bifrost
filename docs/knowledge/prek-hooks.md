@@ -10,7 +10,7 @@
 - `zizmorcore/zizmor-pre-commit` is an upstream pinned hook for the workflows; `gitleaks/gitleaks` was turned down as a hook because it is `language: golang` and builds from source with a Go toolchain on first run and every `rev` bump, so secrets are scanned only in CI (`secrets.yml`); `cargo-deny` runs only in CI, since advisories depend on `Cargo.lock` and the database, not on the staged files.
 - `cargo fmt` and `cargo clippy` stay local: `doublify/pre-commit-rust` was turned down because its hooks are only `language: system` calls of the same `cargo` commands, so it adds a remote repo for nothing, and its last commit is from September 2020.
 - `max-lines` is local because no upstream hook limits the line count of a file; it covers every text file except `*.lock`.
-- `no-personal-name` is local: project files carry no personal names (the `LICENSE` holder is `Bifrost contributors`), and `scripts/check_no_personal_name.sh` fails when a tracked file contains `git config user.name`; it replaced a recurring-mistakes entry after the agent wrote the user's name into `LICENSE`.
+- `no-personal-name` is local: project files carry no personal names (the `LICENSE` holder is `Bifrost contributors`), and `scripts/check_no_personal_name.sh` fails when a tracked file contains `git config user.name`; it replaced a recurring-mistakes entry after the agent wrote the user's name into `LICENSE`. The repo owner is the same name, so markdown links into this repo are relative (`../../releases/latest`) with `<!-- rumdl-disable-next-line MD057 -->` above them, because rumdl checks relative links as local files, and the sponsor link is the repo's Sponsor button from `.github/FUNDING.yml`, the one file the hook skips.
 
 ## How to verify
 

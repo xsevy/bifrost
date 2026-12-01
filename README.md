@@ -1,10 +1,41 @@
 # Bifrost
 
-A browser picker for macOS, with Linux support planned. Set Bifrost as your default browser and choose which browser, profile or container opens each link.
+Bifrost becomes your default browser and sends each link to the right browser, profile or Firefox container, based on rules you write once.
+
+- Work links in your work Chrome profile, everything else in your personal Firefox
+- Each client's tools in its own Firefox container
+- Video calls in the one browser where your camera and microphone already work
+
+macOS only for now, Linux is planned.
+
+## Install
+
+<!-- rumdl-disable-next-line MD057 -->
+1. Download `bifrost-<version>-macos-universal.zip` from the [latest release](../../releases/latest) and unpack it.
+2. Move `Bifrost.app` to `~/Applications` and `bifrost` to a directory on your `PATH`.
+3. The app is signed ad hoc, not notarized, so clear the quarantine flag, launch it once so macOS registers it, then make it the default browser:
+
+```sh
+xattr -dr com.apple.quarantine ~/Applications/Bifrost.app /path/to/bifrost
+open ~/Applications/Bifrost.app
+bifrost register
+```
+
+`register` remembers the browser you used before and keeps opening links no rule matches there.
+
+## Quick start
+
+```sh
+bifrost browsers --containers
+bifrost config add 'github.com/acme/*' com.google.Chrome --profile 'Profile 1'
+bifrost config match https://github.com/acme/api
+```
+
+`browsers` prints the browser ids, profiles and containers to use in rules, `config add` adds a rule and `config match` shows which rule a link hits. `bifrost --help` lists the rest.
 
 ## Config
 
-Rules live in `~/.config/bifrost/config.toml`. The first rule whose pattern matches a link wins, then `[default]`, then the `[system]` browser. A pattern is a `host/path` glob where `*` matches anything, a pattern without `/` covers the whole host, and one without a port matches any port. Profile and container are optional; `bifrost browsers --containers` prints the ids to use.
+Rules live in `~/.config/bifrost/config.toml`. Edit the file by hand or with `bifrost config`, which keeps your comments.
 
 ```toml
 [default]
@@ -21,10 +52,17 @@ pattern = "github.com/*"
 browser = "com.google.Chrome"
 ```
 
-Edit the file by hand or with `bifrost config add`, `remove`, `default` and `show`, which keep your comments; `bifrost config match <url>` shows which rule opens a link.
+The first matching rule wins, then `[default]`, then the browser you had before `register`. Pattern syntax, profiles and containers are in [docs/config.md](docs/config.md).
 
-## Open
+## Limitations
 
-`bifrost open <url>` opens the link with the target the config picks, or with `--browser`, `--profile` and `--container` given on the command line. A rule naming a browser, profile or container that no longer exists opens the link in the `[system]` browser with a warning.
+- Firefox-based browsers cannot open a link in a container from the command line, so containers need the [Open external links in a container](https://addons.mozilla.org/firefox/addon/open-url-in-container/) extension enabled in that profile; without it the link is not opened rather than opened outside the container.
+- The app is not notarized, hence the `xattr` step above.
 
-Firefox-based browsers cannot open a link in a container from the command line, so containers need the [Open external links in a container](https://addons.mozilla.org/firefox/addon/open-url-in-container/) extension enabled in that profile; without it `bifrost open` fails instead of opening the link outside the container.
+## Support
+
+If Bifrost saves you some clicks, you can sponsor its development with the Sponsor button at the top of this repository.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and releases, [CHANGELOG.md](CHANGELOG.md) for what changed, and [SECURITY.md](SECURITY.md) to report a vulnerability. Licensed under [MIT](LICENSE).
