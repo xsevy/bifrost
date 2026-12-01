@@ -1,43 +1,61 @@
 use crate::Error;
-use crate::domain::BrowserProfiles;
-use crate::ports::{BrowserCatalog, ProfileCatalog};
-use crate::usecase::sort_by_name;
+use crate::domain::{Browser, BrowserProfiles, Profile, ProfileEntry};
+use crate::ports::{BrowserCatalog, ContainerCatalog, ProfileCatalog};
+use crate::usecase::{sort_by_name, sorted_or_error};
 
-pub struct ListBrowserProfiles<C, P> {
+pub struct ListBrowserProfiles<C, P, K> {
     browsers: C,
     profiles: P,
+    containers: K,
 }
 
-impl<C: BrowserCatalog, P: ProfileCatalog> ListBrowserProfiles<C, P> {
-    pub fn new(browsers: C, profiles: P) -> Self {
-        Self { browsers, profiles }
+impl<C: BrowserCatalog, P: ProfileCatalog, K: ContainerCatalog> ListBrowserProfiles<C, P, K> {
+    pub fn new(browsers: C, profiles: P, containers: K) -> Self {
+        Self {
+            browsers,
+            profiles,
+            containers,
+        }
     }
 
-    pub fn execute(&self) -> Result<Vec<BrowserProfiles>, Error> {
+    pub fn execute(&self, with_containers: bool) -> Result<Vec<BrowserProfiles>, Error> {
         let mut browsers = self.browsers.list()?;
         sort_by_name(&mut browsers, |b| &b.name);
-        browsers
+        Ok(browsers
             .into_iter()
             .map(|browser| {
-                let (mut profiles, error) = match self.profiles.list(&browser) {
-                    Ok(profiles) => (profiles, None),
-                    Err(error) => (vec![], Some(error)),
-                };
-                sort_by_name(&mut profiles, |p| &p.name);
-                Ok(BrowserProfiles {
+                let (profiles, error) = sorted_or_error(self.profiles.list(&browser), |p| &p.name);
+                let profiles = profiles
+                    .into_iter()
+                    .map(|profile| self.entry(&browser, profile, with_containers))
+                    .collect();
+                BrowserProfiles {
                     browser,
                     profiles,
                     error,
-                })
+                }
             })
-            .collect()
+            .collect())
+    }
+
+    fn entry(&self, browser: &Browser, profile: Profile, with_containers: bool) -> ProfileEntry {
+        let (containers, error) = if with_containers {
+            sorted_or_error(self.containers.list(browser, &profile), |c| &c.name)
+        } else {
+            (vec![], None)
+        };
+        ProfileEntry {
+            profile,
+            containers,
+            error,
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::{Browser, Profile};
+    use crate::domain::Container;
 
     struct FakeBrowsers(Vec<Browser>);
 
@@ -52,7 +70,7 @@ mod tests {
     impl ProfileCatalog for FakeProfiles {
         fn list(&self, browser: &Browser) -> Result<Vec<Profile>, Error> {
             Ok(match browser.id.as_str() {
-                "chrome" => vec![profile("Work"), profile("home")],
+                "chrome" | "zen" => vec![profile("Work"), profile("home")],
                 _ => vec![],
             })
         }
@@ -63,6 +81,18 @@ mod tests {
     impl ProfileCatalog for FailingProfiles {
         fn list(&self, _: &Browser) -> Result<Vec<Profile>, Error> {
             Err(Error::UnsupportedPlatform)
+        }
+    }
+
+    struct FakeContainers;
+
+    impl ContainerCatalog for FakeContainers {
+        fn list(&self, browser: &Browser, profile: &Profile) -> Result<Vec<Container>, Error> {
+            match (browser.id.as_str(), profile.id.as_str()) {
+                ("zen", "home") => Err(Error::UnsupportedPlatform),
+                ("zen", _) => Ok(vec![container(2, "Shopping"), container(1, "banking")]),
+                _ => Ok(vec![]),
+            }
         }
     }
 
@@ -80,6 +110,21 @@ mod tests {
         }
     }
 
+    fn container(id: u32, name: &str) -> Container {
+        Container {
+            id,
+            name: name.to_string(),
+        }
+    }
+
+    fn entry(name: &str, containers: Vec<Container>, error: Option<Error>) -> ProfileEntry {
+        ProfileEntry {
+            profile: profile(name),
+            containers,
+            error,
+        }
+    }
+
     #[test]
     fn returns_browsers_sorted_with_profiles_sorted_by_name_ignoring_case() {
         let usecase = ListBrowserProfiles::new(
@@ -88,14 +133,15 @@ mod tests {
                 browser("chrome", "Chrome"),
             ]),
             FakeProfiles,
+            FakeContainers,
         );
 
         assert_eq!(
-            usecase.execute().unwrap(),
+            usecase.execute(false).unwrap(),
             [
                 BrowserProfiles {
                     browser: browser("chrome", "Chrome"),
-                    profiles: vec![profile("home"), profile("Work")],
+                    profiles: vec![entry("home", vec![], None), entry("Work", vec![], None)],
                     error: None,
                 },
                 BrowserProfiles {
@@ -112,15 +158,37 @@ mod tests {
         let usecase = ListBrowserProfiles::new(
             FakeBrowsers(vec![browser("chrome", "Chrome")]),
             FailingProfiles,
+            FakeContainers,
         );
 
         assert_eq!(
-            usecase.execute().unwrap(),
+            usecase.execute(false).unwrap(),
             [BrowserProfiles {
                 browser: browser("chrome", "Chrome"),
                 profiles: vec![],
                 error: Some(Error::UnsupportedPlatform),
             }]
+        );
+    }
+
+    #[test]
+    fn lists_containers_sorted_and_keeps_profile_when_they_fail() {
+        let usecase = ListBrowserProfiles::new(
+            FakeBrowsers(vec![browser("zen", "Zen")]),
+            FakeProfiles,
+            FakeContainers,
+        );
+
+        assert_eq!(
+            usecase.execute(true).unwrap()[0].profiles,
+            [
+                entry("home", vec![], Some(Error::UnsupportedPlatform)),
+                entry(
+                    "Work",
+                    vec![container(1, "banking"), container(2, "Shopping")],
+                    None
+                ),
+            ]
         );
     }
 }

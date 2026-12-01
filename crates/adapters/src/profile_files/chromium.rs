@@ -1,6 +1,8 @@
 use bifrost_core::domain::Profile;
 use serde_json::Value;
 
+use super::non_empty_str;
+
 pub fn local_state_profiles(local_state: &str) -> Result<Vec<Profile>, String> {
     let state = serde_json::from_str::<Value>(local_state).map_err(|e| e.to_string())?;
     let info_cache = state
@@ -11,12 +13,7 @@ pub fn local_state_profiles(local_state: &str) -> Result<Vec<Profile>, String> {
         .iter()
         .map(|(dir, info)| Profile {
             id: dir.clone(),
-            name: info
-                .get("name")
-                .and_then(Value::as_str)
-                .filter(|name| !name.is_empty())
-                .unwrap_or(dir)
-                .to_string(),
+            name: non_empty_str(info, "name").unwrap_or(dir).to_string(),
         })
         .collect())
 }
