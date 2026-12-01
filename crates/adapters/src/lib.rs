@@ -7,10 +7,13 @@ mod unsupported;
 
 #[cfg(target_os = "macos")]
 pub use macos::{
-    MacosBrowserCatalog as PlatformBrowserCatalog, MacosProfileCatalog as PlatformProfileCatalog,
+    MacosBrowserCatalog as PlatformBrowserCatalog,
+    MacosContainerCatalog as PlatformContainerCatalog,
+    MacosProfileCatalog as PlatformProfileCatalog,
 };
 #[cfg(not(target_os = "macos"))]
 pub use unsupported::{
     UnsupportedBrowserCatalog as PlatformBrowserCatalog,
+    UnsupportedContainerCatalog as PlatformContainerCatalog,
     UnsupportedProfileCatalog as PlatformProfileCatalog,
 };

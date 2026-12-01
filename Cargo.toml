@@ -7,7 +7,7 @@ version = "0.1.0"
 edition = "2024"
 license = "MIT"
 publish = false
-description = "Browser picker that lets you choose which browser, profile or Zen container opens each link"
+description = "Browser picker that lets you choose which browser, profile or container opens each link"
 
 [workspace.dependencies]
 bifrost-core = { path = "crates/core" }
