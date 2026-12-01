@@ -6,6 +6,8 @@
 	<string>dev.bifrost.Bifrost</string>
 	<key>CFBundleName</key>
 	<string>Bifrost</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
 	<key>CFBundleExecutable</key>
 	<string>bifrost-app</string>
 	<key>CFBundlePackageType</key>
