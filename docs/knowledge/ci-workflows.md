@@ -6,7 +6,7 @@
 
 ## Decision
 
-- One workflow per file type with `on.pull_request.paths` (`rust.yml`, `shell.yml`, `markdown.yml`, `actions.yml`, `deny.yml`), and `text.yml` and `secrets.yml` without paths for checks on every file; a single workflow with a `dorny/paths-filter` changes job was turned down as an extra job for what `paths` already does.
+- One workflow per file type with `on.pull_request.paths` (`rust.yml`, `shell.yml`, `markdown.yml`, `actions.yml`, `deny.yml`), and `text.yml` and `secrets.yml` without paths for checks on every file; `release.yml` runs on tags instead, see `release.md`; a single workflow with a `dorny/paths-filter` changes job was turned down as an extra job for what `paths` already does.
 - Several tools for one file type run as a matrix in that workflow.
 - Tools run natively (`cargo`, `uvx` of the PyPI package, the `shfmt` release binary), not through `prek run`; prek runs only its builtin checks and the local `max-lines` hook, which have no standalone tool, and copying the `max-lines` awk into CI broke on BSD `grep -Z` and the `.claude/skills` symlink.
 - `rust.yml` runs `clippy` and `test` on ubuntu and macos, because `crates/adapters` compiles its LaunchServices code only on macOS.
@@ -19,7 +19,7 @@
 
 ## How to verify
 
-- `grep -rLn 'paths:' .github/workflows/` lists only `text.yml` and `secrets.yml`
+- `grep -rLn 'paths:' .github/workflows/` lists only `release.yml`, `text.yml` and `secrets.yml`
 - `grep -rhoE '(@|==|/v)[0-9][0-9.]+' .github/workflows/` matches the `rev` values in `prek.toml`
 - `GH_TOKEN=$(gh auth token) uvx zizmor@1.33.1 .github/dependabot.yml .github/workflows` reports no findings
 - `grep -c 'sha256sum -c' .github/workflows/*.yml` counts one per `curl` download

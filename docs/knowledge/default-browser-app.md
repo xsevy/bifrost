@@ -2,7 +2,7 @@
 
 ## Context
 
-Bifrost becomes the default browser as `Bifrost.app` (`crates/app`), built by `scripts/bundle_app.sh`, which receives clicked links through the GetURL Apple Event and opens each with `OpenUrl`. `bifrost register` runs `RegisterAsDefault` from core to make it the http/https handler.
+Bifrost becomes the default browser as `Bifrost.app` (`crates/app`), assembled by `scripts/assemble_app.sh` for both `scripts/bundle_app.sh` (local install) and the release package, which receives clicked links through the GetURL Apple Event and opens each with `OpenUrl`. `bifrost register` runs `RegisterAsDefault` from core to make it the http/https handler.
 
 ## Decision
 
