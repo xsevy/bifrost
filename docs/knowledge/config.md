@@ -21,5 +21,5 @@ Link rules live in a TOML file read and written through the `ConfigStore` port; 
 ## How to verify
 
 - `cargo test -q -p bifrost-core usecase` and `cargo test -q -p bifrost-adapters config_file`, which cover symlinks, permissions and a file changed since load
-- `XDG_CONFIG_HOME=$(mktemp -d) cargo run -q -- config add 'github.com/*' com.apple.Safari` then `config match https://github.com/a` prints rule 1
+- `XDG_CONFIG_HOME=$(mktemp -d) cargo run -q -p bifrost-cli -- config add 'github.com/*' com.apple.Safari` then `config match https://github.com/a` prints rule 1
 - `grep -n "tables.sort_by_key" ~/.cargo/registry/src/*/toml_edit-0.25.21*/src/encode.rs` shows the position sort

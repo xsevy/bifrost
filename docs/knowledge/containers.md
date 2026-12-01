@@ -15,6 +15,6 @@
 
 ## How to verify
 
-- `cargo run -q -- browsers --containers` lists numbered containers under Zen or Firefox profiles.
+- `cargo run -q -p bifrost-cli -- browsers --containers` lists numbered containers under Zen or Firefox profiles.
 - `cargo test -q -p bifrost-adapters containers`
 - `grep -n "with_containers" crates/core/src/usecase/list_browser_profiles.rs`

@@ -43,6 +43,7 @@ pub enum Error {
     RegisterFailed {
         reason: String,
     },
+    ReceiveFailed(String),
 }
 
 impl fmt::Display for Error {
@@ -93,6 +94,7 @@ impl fmt::Display for Error {
             Error::RegisterFailed { reason } => {
                 write!(f, "cannot make bifrost the default browser: {reason}")
             }
+            Error::ReceiveFailed(reason) => write!(f, "cannot receive links: {reason}"),
         }
     }
 }

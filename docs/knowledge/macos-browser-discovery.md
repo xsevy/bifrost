@@ -16,7 +16,7 @@
 
 ## How to verify
 
-- `cargo run -q -- browsers` lists real browsers only, without ChatGPT or Junction.
+- `cargo run -q -p bifrost-cli -- browsers` lists real browsers only, without ChatGPT or Junction.
 - `grep -n "Returns NULL if no handlers" ~/.cargo/registry/src/*/objc2-core-services-0.3.2/src/generated/LaunchServices/LSInfo.rs`
 - `grep -n "localized value" "$(xcrun --show-sdk-path)/System/Library/Frameworks/CoreFoundation.framework/Headers/CFBundle.h"`
 - `plutil -extract CFBundleDocumentTypes json -o - /Applications/Safari.app/Contents/Info.plist | grep -c public.html` prints 0.

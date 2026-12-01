@@ -1,7 +1,8 @@
 use bifrost_core::Error;
 use bifrost_core::domain::{Browser, Container, Profile, ResolvedTarget};
 use bifrost_core::ports::{
-    BrowserCatalog, BrowserLauncher, ContainerCatalog, DefaultBrowserRegistry, ProfileCatalog,
+    BrowserCatalog, BrowserLauncher, ContainerCatalog, DefaultBrowserRegistry, LinkReceiver,
+    OnLink, ProfileCatalog,
 };
 
 pub struct UnsupportedBrowserCatalog;
@@ -52,6 +53,14 @@ impl DefaultBrowserRegistry for UnsupportedDefaultBrowserRegistry {
     }
 
     fn make_own_default(&self) -> Result<(), Error> {
+        Err(Error::UnsupportedPlatform)
+    }
+}
+
+pub struct UnsupportedLinkReceiver;
+
+impl LinkReceiver for UnsupportedLinkReceiver {
+    fn run(&self, _: OnLink) -> Result<(), Error> {
         Err(Error::UnsupportedPlatform)
     }
 }

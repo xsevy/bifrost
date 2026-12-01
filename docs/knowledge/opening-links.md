@@ -21,5 +21,5 @@
 ## How to verify
 
 - `cargo test -q -p bifrost-core open_url` and `cargo test -q -p bifrost-adapters launcher`
-- `cargo run -q -- open https://a.com --browser <firefox-based id> --profile <profile without the extension> --container <n>` fails naming the extension
+- `cargo run -q -p bifrost-cli -- open https://a.com --browser <firefox-based id> --profile <profile without the extension> --container <n>` fails naming the extension
 - `grep -n "CONTAINER_EXTENSION_ID\|ext+container" crates/adapters/src/macos/launcher.rs`
