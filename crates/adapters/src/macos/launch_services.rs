@@ -5,6 +5,7 @@ use objc2_core_foundation::{CFArray, CFBundle, CFDictionary, CFRetained, CFStrin
 #[allow(deprecated)]
 use objc2_core_services::{
     LSCopyAllHandlersForURLScheme, LSCopyApplicationURLsForBundleIdentifier,
+    LSCopyDefaultHandlerForURLScheme, LSSetDefaultHandlerForURLScheme,
 };
 
 #[allow(deprecated)]
@@ -12,6 +13,20 @@ pub fn handlers_for_scheme(scheme: &str) -> Vec<String> {
     unsafe { LSCopyAllHandlersForURLScheme(&CFString::from_str(scheme)) }
         .map(|handlers| strings(&handlers).collect())
         .unwrap_or_default()
+}
+
+#[allow(deprecated)]
+pub fn default_handler(scheme: &str) -> Option<String> {
+    unsafe { LSCopyDefaultHandlerForURLScheme(&CFString::from_str(scheme)) }
+        .map(|id| id.to_string())
+}
+
+#[allow(deprecated)]
+pub fn set_default_handler(scheme: &str, bundle_id: &str) -> Result<(), i32> {
+    let status = unsafe {
+        LSSetDefaultHandlerForURLScheme(&CFString::from_str(scheme), &CFString::from_str(bundle_id))
+    };
+    if status == 0 { Ok(()) } else { Err(status) }
 }
 
 #[allow(deprecated)]

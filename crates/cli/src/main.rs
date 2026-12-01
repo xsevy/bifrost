@@ -27,6 +27,10 @@ enum Command {
     },
     #[command(about = "Open a link in the browser, profile or container the config picks")]
     Open(OpenArgs),
+    #[command(
+        about = "Make bifrost the default browser, keeping the previous one for links no rule matches"
+    )]
+    Register,
 }
 
 fn main() -> anyhow::Result<()> {
@@ -37,5 +41,6 @@ fn main() -> anyhow::Result<()> {
         } => commands::browsers::run(profiles, containers),
         Command::Config { command } => commands::config::run(command),
         Command::Open(args) => commands::open::run(args),
+        Command::Register => commands::register::run(),
     }
 }

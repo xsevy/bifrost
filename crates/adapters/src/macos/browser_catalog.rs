@@ -8,7 +8,9 @@ use super::launch_services::{
     application_bundle, bundle_file_stem, declares_document_type, handlers_for_scheme, info_string,
 };
 
-const EXCLUDED_IDS: &[&str] = &["com.jnahian.junction"];
+use super::OWN_BUNDLE_ID;
+
+const EXCLUDED_IDS: &[&str] = &[OWN_BUNDLE_ID, "com.jnahian.junction"];
 
 pub struct MacosBrowserCatalog;
 
@@ -62,6 +64,7 @@ mod tests {
     #[test]
     fn excludes_browser_pickers_ignoring_case() {
         assert!(is_excluded("com.jnahian.Junction"));
+        assert!(is_excluded("dev.bifrost.bifrost"));
         assert!(!is_excluded("com.apple.Safari"));
     }
 

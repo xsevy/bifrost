@@ -6,7 +6,9 @@ use bifrost_core::domain::{Container, ResolvedTarget};
 use bifrost_core::ports::BrowserLauncher;
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 
+use super::OWN_BUNDLE_ID;
 use super::app_dirs::{Engine, firefox_profile_dir, read_parsed};
+use super::launch_services::default_handler;
 use crate::profile_files::extensions_json_active_ids;
 
 const CONTAINER_EXTENSION_ID: &str = "{f069aec0-43c5-4bbf-b6b4-df95c4326b98}";
@@ -22,6 +24,15 @@ impl BrowserLauncher for MacosBrowserLauncher {
     }
 
     fn open_system(&self, url: &str) -> Result<(), Error> {
+        let scheme = url.split_once(':').map_or("https", |(scheme, _)| scheme);
+        if default_handler(&scheme.to_lowercase())
+            .is_some_and(|id| id.eq_ignore_ascii_case(OWN_BUNDLE_ID))
+        {
+            return Err(Error::LaunchFailed {
+                browser: None,
+                reason: "bifrost is the default browser itself, name the browser to fall back to under [system] in the config".into(),
+            });
+        }
         run_open(None, vec![url.into()])
     }
 }

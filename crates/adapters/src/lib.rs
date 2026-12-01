@@ -11,6 +11,7 @@ pub use config_file::TomlConfigStore;
 pub use macos::{
     MacosBrowserCatalog as PlatformBrowserCatalog, MacosBrowserLauncher as PlatformBrowserLauncher,
     MacosContainerCatalog as PlatformContainerCatalog,
+    MacosDefaultBrowserRegistry as PlatformDefaultBrowserRegistry,
     MacosProfileCatalog as PlatformProfileCatalog,
 };
 #[cfg(not(target_os = "macos"))]
@@ -18,5 +19,6 @@ pub use unsupported::{
     UnsupportedBrowserCatalog as PlatformBrowserCatalog,
     UnsupportedBrowserLauncher as PlatformBrowserLauncher,
     UnsupportedContainerCatalog as PlatformContainerCatalog,
+    UnsupportedDefaultBrowserRegistry as PlatformDefaultBrowserRegistry,
     UnsupportedProfileCatalog as PlatformProfileCatalog,
 };

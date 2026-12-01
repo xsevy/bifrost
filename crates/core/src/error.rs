@@ -40,6 +40,9 @@ pub enum Error {
         browser: Option<String>,
         reason: String,
     },
+    RegisterFailed {
+        reason: String,
+    },
 }
 
 impl fmt::Display for Error {
@@ -87,6 +90,9 @@ impl fmt::Display for Error {
                 "cannot open the link in {}: {reason}",
                 browser.as_deref().unwrap_or("the system default browser")
             ),
+            Error::RegisterFailed { reason } => {
+                write!(f, "cannot make bifrost the default browser: {reason}")
+            }
         }
     }
 }
