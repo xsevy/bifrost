@@ -1,6 +1,7 @@
 use crate::Error;
 use crate::domain::Browser;
 use crate::ports::BrowserCatalog;
+use crate::usecase::sort_by_name;
 
 pub struct ListBrowsers<C> {
     catalog: C,
@@ -13,7 +14,7 @@ impl<C: BrowserCatalog> ListBrowsers<C> {
 
     pub fn execute(&self) -> Result<Vec<Browser>, Error> {
         let mut browsers = self.catalog.list()?;
-        browsers.sort_by_cached_key(|b| b.name.to_lowercase());
+        sort_by_name(&mut browsers, |b| &b.name);
         Ok(browsers)
     }
 }

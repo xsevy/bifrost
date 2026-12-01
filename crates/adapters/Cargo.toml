@@ -12,3 +12,4 @@ bifrost-core.workspace = true
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFArray", "CFBundle", "CFString", "CFURL", "CFDictionary"] }
 objc2-core-services = { version = "0.3.2", default-features = false, features = ["std", "LSInfo", "LaunchServices"] }
+serde_json = "1.0.154"
