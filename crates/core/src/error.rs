@@ -8,6 +8,32 @@ pub enum Error {
         path: String,
         reason: String,
     },
+    Unwritable {
+        what: &'static str,
+        path: String,
+        reason: String,
+    },
+    InvalidConfig {
+        path: String,
+        reason: String,
+    },
+    InvalidPattern(String),
+    DuplicateRule(String),
+    RuleNotFound(String),
+    PositionOutOfRange {
+        position: usize,
+        len: usize,
+    },
+    UnknownBrowser(String),
+    UnknownProfile {
+        browser: String,
+        profile: String,
+    },
+    UnknownContainer {
+        profile: String,
+        container: u32,
+    },
+    ContainerWithoutProfile,
 }
 
 impl fmt::Display for Error {
@@ -17,6 +43,32 @@ impl fmt::Display for Error {
             Error::Unreadable { what, path, reason } => {
                 write!(f, "cannot read {what} from {path}: {reason}")
             }
+            Error::Unwritable { what, path, reason } => {
+                write!(f, "cannot write {what} to {path}: {reason}")
+            }
+            Error::InvalidConfig { path, reason } => write!(f, "invalid config {path}: {reason}"),
+            Error::InvalidPattern(pattern) => {
+                write!(
+                    f,
+                    "invalid pattern {pattern:?}: expected host/path without scheme"
+                )
+            }
+            Error::DuplicateRule(pattern) => write!(f, "a rule for {pattern:?} already exists"),
+            Error::RuleNotFound(pattern) => write!(f, "no rule for {pattern:?}"),
+            Error::PositionOutOfRange { position, len } => {
+                write!(
+                    f,
+                    "position {position} is out of range, there are {len} rules"
+                )
+            }
+            Error::UnknownBrowser(browser) => write!(f, "unknown browser {browser:?}"),
+            Error::UnknownProfile { browser, profile } => {
+                write!(f, "browser {browser:?} has no profile {profile:?}")
+            }
+            Error::UnknownContainer { profile, container } => {
+                write!(f, "profile {profile:?} has no container {container}")
+            }
+            Error::ContainerWithoutProfile => write!(f, "a container needs a profile"),
         }
     }
 }
