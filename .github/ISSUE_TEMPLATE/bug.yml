@@ -1,0 +1,40 @@
+name: Bug report
+description: A link opened in the wrong place, or bifrost failed
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead
+    validations:
+      required: true
+  - type: textarea
+    id: match
+    attributes:
+      label: Output of `bifrost config match <url>`
+      description: For a link that opened in the wrong place, with private parts of the link replaced
+      render: text
+  - type: textarea
+    id: log
+    attributes:
+      label: Errors
+      description: The error printed by `bifrost`, or the lines from `~/Library/Logs/bifrost/app.log` when a clicked link failed
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: bifrost version
+      description: Output of `bifrost --version`
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and its version
