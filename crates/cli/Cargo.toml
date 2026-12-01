@@ -1,13 +1,14 @@
 [package]
 name = "bifrost-cli"
-version = "0.1.0"
+version.workspace = true
 edition.workspace = true
 license.workspace = true
+description.workspace = true
 
 [dependencies]
 anyhow = "1.0.105"
-bifrost-adapters = { version = "0.1.0", path = "../adapters" }
-bifrost-core = { version = "0.1.0", path = "../core" }
+bifrost-adapters.workspace = true
+bifrost-core.workspace = true
 clap = { version = "4.6.10", features = ["derive"] }
 
 [[bin]]

@@ -1,0 +1,19 @@
+disallowed-types = [
+  { path = "std::fs::File", reason = "core does no I/O, use a port" },
+  { path = "std::fs::OpenOptions", reason = "core does no I/O, use a port" },
+  { path = "std::process::Command", reason = "core does no I/O, use a port" },
+  { path = "std::net::TcpStream", reason = "core does no I/O, use a port" },
+  { path = "std::net::TcpListener", reason = "core does no I/O, use a port" },
+  { path = "std::net::UdpSocket", reason = "core does no I/O, use a port" },
+]
+disallowed-methods = [
+  { path = "std::fs::read", reason = "core does no I/O, use a port" },
+  { path = "std::fs::read_to_string", reason = "core does no I/O, use a port" },
+  { path = "std::fs::read_dir", reason = "core does no I/O, use a port" },
+  { path = "std::fs::write", reason = "core does no I/O, use a port" },
+  { path = "std::fs::create_dir_all", reason = "core does no I/O, use a port" },
+  { path = "std::fs::remove_file", reason = "core does no I/O, use a port" },
+  { path = "std::env::var", reason = "core does no I/O, use a port" },
+  { path = "std::env::vars", reason = "core does no I/O, use a port" },
+  { path = "std::env::args", reason = "core does no I/O, use a port" },
+]

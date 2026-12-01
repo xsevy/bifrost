@@ -11,7 +11,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// List installed browsers
+    #[command(about = "List installed browsers")]
     Browsers,
 }
 

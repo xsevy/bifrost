@@ -13,7 +13,7 @@ impl<C: BrowserCatalog> ListBrowsers<C> {
 
     pub fn execute(&self) -> Result<Vec<Browser>, Error> {
         let mut browsers = self.catalog.list()?;
-        browsers.sort_by(|a, b| a.name.cmp(&b.name));
+        browsers.sort_by_cached_key(|b| b.name.to_lowercase());
         Ok(browsers)
     }
 }
@@ -38,8 +38,12 @@ mod tests {
     }
 
     #[test]
-    fn returns_browsers_sorted_by_name() {
-        let usecase = ListBrowsers::new(FakeCatalog(vec![browser("Zen"), browser("Firefox")]));
+    fn returns_browsers_sorted_by_name_ignoring_case() {
+        let usecase = ListBrowsers::new(FakeCatalog(vec![
+            browser("Zen"),
+            browser("arc"),
+            browser("Firefox"),
+        ]));
 
         let names: Vec<_> = usecase
             .execute()
@@ -48,6 +52,6 @@ mod tests {
             .map(|b| b.name)
             .collect();
 
-        assert_eq!(names, ["Firefox", "Zen"]);
+        assert_eq!(names, ["arc", "Firefox", "Zen"]);
     }
 }

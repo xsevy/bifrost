@@ -6,6 +6,8 @@ pub struct MacosBrowserCatalog;
 
 impl BrowserCatalog for MacosBrowserCatalog {
     fn list(&self) -> Result<Vec<Browser>, Error> {
-        Ok(Vec::new())
+        Err(Error::Catalog(
+            "browser discovery is not implemented yet".into(),
+        ))
     }
 }
