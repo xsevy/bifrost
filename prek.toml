@@ -12,6 +12,7 @@ hooks = [
 repo = "local"
 hooks = [
   { id = "agent-docs", name = "agent docs", entry = "scripts/check_agent_docs.py --covered src", language = "script", pass_filenames = false, always_run = true },
+  { id = "max-lines", name = "files under 300 lines", entry = "awk 'FNR == 301 { print FILENAME \": over 300 lines\"; bad = 1; nextfile } END { exit bad }'", language = "system", types = ["text"], exclude = "\\.lock$" },
   { id = "cargo-fmt", name = "cargo fmt", entry = "cargo fmt --all", language = "system", types = ["rust"], pass_filenames = false },
   { id = "cargo-clippy", name = "cargo clippy", entry = "cargo clippy --all-targets -- -D warnings", language = "system", types = ["rust"], pass_filenames = false },
   { id = "shfmt", name = "shfmt", entry = "shfmt -w", language = "system", types = ["shell"] },
