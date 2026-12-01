@@ -1,0 +1,27 @@
+name: shell
+
+on:
+  pull_request:
+    paths:
+      - "**/*.sh"
+      - .github/workflows/shell.yml
+
+jobs:
+  lint:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - tool: shellcheck
+            run: uvx --from shellcheck-py==0.11.0.1 shellcheck $(git ls-files '*.sh')
+          - tool: shfmt
+            run: |
+              curl -fsSL -o shfmt https://github.com/mvdan/sh/releases/download/v3.14.1/shfmt_v3.14.1_linux_amd64
+              chmod +x shfmt
+              ./shfmt --diff $(git ls-files '*.sh')
+    name: ${{ matrix.tool }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - run: ${{ matrix.run }}

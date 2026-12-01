@@ -1,0 +1,16 @@
+name: markdown
+
+on:
+  pull_request:
+    paths:
+      - "**/*.md"
+      - .rumdl.toml
+      - .github/workflows/markdown.yml
+
+jobs:
+  rumdl:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - run: uvx rumdl@0.3.10 check .

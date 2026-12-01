@@ -1,0 +1,25 @@
+name: text
+
+on:
+  pull_request:
+
+jobs:
+  lint:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - tool: typos
+            run: uvx typos@1.53.0
+          - tool: max-lines
+            run: uvx prek@0.5.2 run --all-files max-lines
+          - tool: agent-docs
+            run: python3 scripts/check_agent_docs.py --covered crates
+          - tool: builtin
+            run: uvx prek@0.5.2 run --all-files trailing-whitespace end-of-file-fixer check-toml check-yaml check-merge-conflict
+    name: ${{ matrix.tool }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - run: ${{ matrix.run }}
