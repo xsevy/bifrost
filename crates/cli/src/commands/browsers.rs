@@ -4,6 +4,8 @@ use bifrost_adapters::{PlatformBrowserCatalog, PlatformContainerCatalog, Platfor
 use bifrost_core::domain::Browser;
 use bifrost_core::usecase::{ListBrowserProfiles, ListBrowsers};
 
+use super::field;
+
 pub fn run(profiles: bool, containers: bool) -> anyhow::Result<()> {
     let mut out = std::io::stdout().lock();
     if !profiles && !containers {
@@ -39,8 +41,4 @@ pub fn run(profiles: bool, containers: bool) -> anyhow::Result<()> {
 
 fn write_browser(out: &mut impl Write, browser: &Browser) -> std::io::Result<()> {
     writeln!(out, "{}\t{}", field(&browser.id), field(&browser.name))
-}
-
-fn field(text: &str) -> String {
-    text.replace(char::is_control, " ")
 }

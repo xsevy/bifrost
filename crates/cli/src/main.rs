@@ -1,6 +1,7 @@
 mod commands;
 
 use clap::{Parser, Subcommand};
+use commands::config::ConfigCommand;
 
 #[derive(Parser)]
 #[command(name = "bifrost", version, about)]
@@ -18,6 +19,11 @@ enum Command {
         #[arg(long, help = "Also list each profile's containers, implies --profiles")]
         containers: bool,
     },
+    #[command(about = "Manage which browser, profile or container opens each link")]
+    Config {
+        #[command(subcommand)]
+        command: ConfigCommand,
+    },
 }
 
 fn main() -> anyhow::Result<()> {
@@ -26,5 +32,6 @@ fn main() -> anyhow::Result<()> {
             profiles,
             containers,
         } => commands::browsers::run(profiles, containers),
+        Command::Config { command } => commands::config::run(command),
     }
 }
