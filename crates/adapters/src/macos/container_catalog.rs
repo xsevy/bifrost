@@ -4,7 +4,7 @@ use bifrost_core::Error;
 use bifrost_core::domain::{Browser, Container, Profile};
 use bifrost_core::ports::ContainerCatalog;
 
-use super::app_dirs::{app_support_dir, firefox_dir, read_parsed};
+use super::app_dirs::{firefox_profile_dir, read_parsed};
 use crate::profile_files::containers_json_containers;
 
 pub struct MacosContainerCatalog;
@@ -23,18 +23,13 @@ impl ContainerCatalog for MacosContainerCatalog {
 }
 
 fn containers_path(bundle_id: &str, profile_id: &str) -> Option<PathBuf> {
-    let dir = firefox_dir(bundle_id)?;
-    Some(
-        app_support_dir()
-            .join(dir)
-            .join(profile_id)
-            .join("containers.json"),
-    )
+    Some(firefox_profile_dir(bundle_id, profile_id)?.join("containers.json"))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::macos::app_dirs::app_support_dir;
 
     #[test]
     fn resolves_relative_and_absolute_profile_paths() {
