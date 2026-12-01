@@ -10,13 +10,13 @@ Rules live in `$XDG_CONFIG_HOME/bifrost/config.toml`, or `~/.config/bifrost/conf
 [default]
 browser = "org.mozilla.firefox"
 
-[[rules]]
+[[rule]]
 pattern = "github.com/acme/*"
 browser = "org.mozilla.firefox"
 profile = "Profiles/abcd1234.default"
 container = 2
 
-[[rules]]
+[[rule]]
 pattern = "github.com/*"
 browser = "com.google.Chrome"
 ```

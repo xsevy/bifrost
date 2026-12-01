@@ -1,5 +1,5 @@
 use crate::Error;
-use crate::domain::{Resolution, Target};
+use crate::domain::{Resolution, ResolvedTarget, Target};
 use crate::ports::{
     BrowserCatalog, BrowserLauncher, ConfigStore, ContainerCatalog, ProfileCatalog,
 };
@@ -27,23 +27,48 @@ impl<S: ConfigStore, C: BrowserCatalog, P: ProfileCatalog, K: ContainerCatalog, 
         }
     }
 
-    pub fn execute(&self, url: &str, target: Option<Target>) -> Result<Option<Error>, Error> {
+    pub fn execute(&self, url: &str, target: Option<Target>) -> Result<Vec<Error>, Error> {
         if !is_web_url(url) {
             return Err(Error::InvalidUrl(url.to_string()));
         }
-        let (target, from_config) = match target {
-            Some(target) => (target, false),
-            None => match resolve(self.store.load()?, url) {
-                Resolution::Rule { rule, .. } => (rule.target, true),
-                Resolution::Default(target) => (target, true),
-                Resolution::System => return self.launcher.open_system(url).map(|()| None),
-            },
-        };
-        match check_target(&self.browsers, &self.profiles, &self.containers, &target) {
-            Ok(resolved) => self.launcher.open(&resolved, url).map(|()| None),
-            Err(error) if from_config => self.launcher.open_system(url).map(|()| Some(error)),
-            Err(error) => Err(error),
+        if let Some(target) = target {
+            let resolved = self.check(&target)?;
+            return self.launcher.open(&resolved, url).map(|()| vec![]);
         }
+        let config = self.store.load()?;
+        let system_browser = config.system_browser.clone();
+        let target = match resolve(config, url) {
+            Resolution::Rule { rule, .. } => rule.target,
+            Resolution::Default(target) => target,
+            Resolution::System => return self.open_system(system_browser, url, vec![]),
+        };
+        match self.check(&target) {
+            Ok(resolved) => self.launcher.open(&resolved, url).map(|()| vec![]),
+            Err(error) => self.open_system(system_browser, url, vec![error]),
+        }
+    }
+
+    fn open_system(
+        &self,
+        system_browser: Option<String>,
+        url: &str,
+        mut warnings: Vec<Error>,
+    ) -> Result<Vec<Error>, Error> {
+        if let Some(browser) = system_browser {
+            match self.check(&Target {
+                browser,
+                profile: None,
+                container: None,
+            }) {
+                Ok(resolved) => return self.launcher.open(&resolved, url).map(|()| warnings),
+                Err(error) => warnings.push(error),
+            }
+        }
+        self.launcher.open_system(url).map(|()| warnings)
+    }
+
+    fn check(&self, target: &Target) -> Result<ResolvedTarget, Error> {
+        check_target(&self.browsers, &self.profiles, &self.containers, target)
     }
 }
 
@@ -63,10 +88,10 @@ mod tests {
 
     fn open(store: &FakeStore, url: &str, target: Option<Target>) -> Result<Vec<String>, Error> {
         let launcher = FakeLauncher::default();
-        let warning = OpenUrl::new(store, FakeBrowsers, FakeProfiles, FakeContainers, &launcher)
+        let warnings = OpenUrl::new(store, FakeBrowsers, FakeProfiles, FakeContainers, &launcher)
             .execute(url, target)?;
         let mut calls = launcher.0.take();
-        calls.extend(warning.map(|e| format!("warning {e}")));
+        calls.extend(warnings.iter().map(|e| format!("warning {e}")));
         Ok(calls)
     }
 
@@ -156,6 +181,40 @@ mod tests {
                 profile: "work".into(),
                 container: 9
             })
+        );
+    }
+
+    #[test]
+    fn system_fallback_uses_saved_system_browser() {
+        let store = FakeStore::default();
+        store.0.borrow_mut().system_browser = Some("zen".into());
+
+        assert_eq!(
+            open(&store, "https://a.com", None).unwrap(),
+            ["zen - - https://a.com"]
+        );
+
+        store.0.borrow_mut().default = Some(target("gone", None, None));
+        assert_eq!(
+            open(&store, "https://a.com", None).unwrap(),
+            [
+                "zen - - https://a.com".to_string(),
+                format!("warning {}", Error::UnknownBrowser("gone".into()))
+            ]
+        );
+    }
+
+    #[test]
+    fn stale_system_browser_falls_back_to_launcher_with_warning() {
+        let store = FakeStore::default();
+        store.0.borrow_mut().system_browser = Some("gone".into());
+
+        assert_eq!(
+            open(&store, "https://a.com", None).unwrap(),
+            [
+                "system https://a.com".to_string(),
+                format!("warning {}", Error::UnknownBrowser("gone".into()))
+            ]
         );
     }
 }

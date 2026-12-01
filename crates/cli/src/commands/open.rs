@@ -36,7 +36,7 @@ pub fn run(args: OpenArgs) -> anyhow::Result<()> {
         profile: args.profile,
         container: args.container,
     });
-    let warning = OpenUrl::new(
+    let warnings = OpenUrl::new(
         TomlConfigStore::from_env()?,
         PlatformBrowserCatalog,
         PlatformProfileCatalog,
@@ -44,8 +44,8 @@ pub fn run(args: OpenArgs) -> anyhow::Result<()> {
         PlatformBrowserLauncher,
     )
     .execute(&args.url, target)?;
-    if let Some(warning) = warning {
-        eprintln!("warning: {warning}, opened in the system default browser");
+    for warning in warnings {
+        eprintln!("warning: {warning}, opened in the system browser instead");
     }
     Ok(())
 }

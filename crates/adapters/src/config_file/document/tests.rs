@@ -7,14 +7,14 @@ const FILE: &str = r#"# bifrost config
 browser = "zen" # main browser
 
 # work org
-[[rules]]
+[[rule]]
 pattern = "github.com/acme/*"
 browser = "zen"
 profile = "work"
 container = 2
 
 # everything else on github
-[[rules]]
+[[rule]]
 pattern = "github.com/*"
 browser = "chrome"
 "#;
@@ -48,6 +48,7 @@ fn parses_default_and_rules_in_order() {
                 rule("github.com/acme/*", target("zen", Some("work"), Some(2))),
                 rule("github.com/*", target("chrome", None, None)),
             ],
+            system_browser: None,
         })
     );
     assert_eq!(parsed(""), Ok(Config::default()));
@@ -57,11 +58,12 @@ fn parses_default_and_rules_in_order() {
 fn parses_inline_tables() {
     assert_eq!(
         parsed(
-            "default = { browser = \"zen\" }\nrules = [{ pattern = \"a/*\", browser = \"chrome\" }]"
+            "default = { browser = \"zen\" }\nrule = [{ pattern = \"a/*\", browser = \"chrome\" }]"
         ),
         Ok(Config {
             default: Some(target("zen", None, None)),
             rules: vec![rule("a/*", target("chrome", None, None))],
+            system_browser: None,
         })
     );
 }
@@ -75,29 +77,31 @@ fn rejects_unknown_keys_missing_fields_and_wrong_types() {
             "unknown key `profil` in default",
         ),
         (
-            "[[rules]]\npattern = \"a/*\"",
-            "`browser` missing in rules #1",
+            "[system]\nbrowser = \"a\"\nprofile = \"b\"",
+            "unknown key `profile` in system",
+        ),
+        ("system = 1", "`system` must be a table"),
+        (
+            "[[rule]]\npattern = \"a/*\"",
+            "`browser` missing in rule #1",
+        ),
+        ("[[rule]]\nbrowser = \"a\"", "`pattern` missing in rule #1"),
+        (
+            "[[rule]]\npattern = \"a/*\"\nbrowser = \"a\"\ncontainer = -1",
+            "`container` in rule #1 must be a container number",
         ),
         (
-            "[[rules]]\nbrowser = \"a\"",
-            "`pattern` missing in rules #1",
-        ),
-        (
-            "[[rules]]\npattern = \"a/*\"\nbrowser = \"a\"\ncontainer = -1",
-            "`container` in rules #1 must be a container number",
-        ),
-        (
-            "rules = 1",
-            "`rules` must be an array of tables, written as [[rules]]",
+            "rule = 1",
+            "`rule` must be an array of tables, written as [[rule]]",
         ),
         ("default = 1", "`default` must be a table"),
         (
-            "rules = [1]",
-            "`rules` must be an array of tables, written as [[rules]]",
+            "rule = [1]",
+            "`rule` must be an array of tables, written as [[rule]]",
         ),
         (
-            "[[rules]]\npattern = \"a/*\"\nbrowser = \"a\"\n[[rules]]\npattern = \"A/*\"\nbrowser = \"b\"",
-            "pattern \"A/*\" repeats in rules #2",
+            "[[rule]]\npattern = \"a/*\"\nbrowser = \"a\"\n[[rule]]\npattern = \"A/*\"\nbrowser = \"b\"",
+            "pattern \"A/*\" repeats in rule #2",
         ),
     ];
 
@@ -127,12 +131,12 @@ fn update_keeps_comments_of_untouched_values_and_rules() {
 browser = "zen" # main browser
 profile = "home"
 
-[[rules]]
+[[rule]]
 pattern = "gitlab.com"
 browser = "chrome"
 
 # everything else on github
-[[rules]]
+[[rule]]
 pattern = "github.com/*"
 browser = "chrome"
 "#
@@ -151,4 +155,26 @@ fn update_reorders_rules_and_drops_empty_sections() {
 
     update(&mut doc, &Config::default());
     assert_eq!(parse(&doc), Ok(Config::default()));
+}
+
+#[test]
+fn system_browser_is_added_after_default_and_removed() {
+    let mut doc: DocumentMut = FILE.parse().unwrap();
+    let mut config = parse(&doc).unwrap();
+    config.system_browser = Some("com.apple.Safari".to_string());
+
+    update(&mut doc, &config);
+
+    assert_eq!(
+        doc.to_string(),
+        FILE.replace(
+            "\n# work org",
+            "\n[system]\nbrowser = \"com.apple.Safari\"\n\n# work org"
+        )
+    );
+    assert_eq!(parse(&doc), Ok(config.clone()));
+
+    config.system_browser = None;
+    update(&mut doc, &config);
+    assert_eq!(doc.to_string(), FILE);
 }

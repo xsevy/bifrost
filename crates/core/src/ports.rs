@@ -22,3 +22,9 @@ pub trait BrowserLauncher {
     fn open(&self, target: &ResolvedTarget, url: &str) -> Result<(), Error>;
     fn open_system(&self, url: &str) -> Result<(), Error>;
 }
+
+pub trait DefaultBrowserRegistry {
+    fn own_id(&self) -> &str;
+    fn current(&self) -> Result<Option<String>, Error>;
+    fn make_own_default(&self) -> Result<(), Error>;
+}

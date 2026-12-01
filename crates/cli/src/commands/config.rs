@@ -85,6 +85,9 @@ pub fn run(command: ConfigCommand) -> anyhow::Result<()> {
             for (i, rule) in config.rules.iter().enumerate() {
                 writeln!(out, "{}", rule_fields(i + 1, rule))?;
             }
+            if let Some(browser) = &config.system_browser {
+                writeln!(out, "system\t{}", field(browser))?;
+            }
         }
         ConfigCommand::Default { target, clear: _ } => SetDefault::new(
             store,

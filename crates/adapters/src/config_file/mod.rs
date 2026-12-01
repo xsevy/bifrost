@@ -143,6 +143,7 @@ mod tests {
                     container: None,
                 },
             }],
+            system_browser: None,
         }
     }
 
@@ -162,7 +163,7 @@ mod tests {
     fn invalid_file_fails_and_is_not_overwritten() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("config.toml");
-        fs::write(&path, "rules = [").unwrap();
+        fs::write(&path, "rule = [").unwrap();
         let store = TomlConfigStore::new(path.clone());
 
         assert!(matches!(store.load(), Err(Error::InvalidConfig { .. })));
@@ -170,7 +171,7 @@ mod tests {
             store.save(&config()),
             Err(Error::InvalidConfig { .. })
         ));
-        assert_eq!(fs::read_to_string(path).unwrap(), "rules = [");
+        assert_eq!(fs::read_to_string(path).unwrap(), "rule = [");
     }
 
     #[cfg(unix)]
