@@ -35,6 +35,11 @@ pub enum Error {
         container: u32,
     },
     ContainerWithoutProfile,
+    InvalidUrl(String),
+    LaunchFailed {
+        browser: Option<String>,
+        reason: String,
+    },
 }
 
 impl fmt::Display for Error {
@@ -74,6 +79,14 @@ impl fmt::Display for Error {
                 write!(f, "profile {profile:?} has no container {container}")
             }
             Error::ContainerWithoutProfile => write!(f, "a container needs a profile"),
+            Error::InvalidUrl(url) => {
+                write!(f, "invalid link {url:?}: expected an http or https URL")
+            }
+            Error::LaunchFailed { browser, reason } => write!(
+                f,
+                "cannot open the link in {}: {reason}",
+                browser.as_deref().unwrap_or("the system default browser")
+            ),
         }
     }
 }

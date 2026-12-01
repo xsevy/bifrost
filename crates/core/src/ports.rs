@@ -1,5 +1,5 @@
 use crate::Error;
-use crate::domain::{Browser, Config, Container, Profile};
+use crate::domain::{Browser, Config, Container, Profile, ResolvedTarget};
 
 pub trait BrowserCatalog {
     fn list(&self) -> Result<Vec<Browser>, Error>;
@@ -16,4 +16,9 @@ pub trait ContainerCatalog {
 pub trait ConfigStore {
     fn load(&self) -> Result<Config, Error>;
     fn save(&self, config: &Config) -> Result<(), Error>;
+}
+
+pub trait BrowserLauncher {
+    fn open(&self, target: &ResolvedTarget, url: &str) -> Result<(), Error>;
+    fn open_system(&self, url: &str) -> Result<(), Error>;
 }

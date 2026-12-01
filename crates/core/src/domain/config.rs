@@ -1,8 +1,16 @@
+use super::{Browser, Container, Profile};
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Target {
     pub browser: String,
     pub profile: Option<String>,
     pub container: Option<u32>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResolvedTarget {
+    pub browser: Browser,
+    pub profile: Option<(Profile, Option<Container>)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

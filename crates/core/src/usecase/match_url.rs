@@ -1,5 +1,5 @@
 use crate::Error;
-use crate::domain::Resolution;
+use crate::domain::{Config, Resolution};
 use crate::ports::ConfigStore;
 
 pub struct MatchUrl<S> {
@@ -12,23 +12,26 @@ impl<S: ConfigStore> MatchUrl<S> {
     }
 
     pub fn execute(&self, url: &str) -> Result<Resolution, Error> {
-        let config = self.store.load()?;
-        let subject = url_subject(url);
-        if let Some((index, rule)) = config
-            .rules
-            .into_iter()
-            .enumerate()
-            .find(|(_, rule)| pattern_matches(&rule.pattern, &subject))
-        {
-            return Ok(Resolution::Rule {
-                position: index + 1,
-                rule,
-            });
-        }
-        Ok(config
-            .default
-            .map_or(Resolution::System, Resolution::Default))
+        Ok(resolve(self.store.load()?, url))
     }
+}
+
+pub(super) fn resolve(config: Config, url: &str) -> Resolution {
+    let subject = url_subject(url);
+    if let Some((index, rule)) = config
+        .rules
+        .into_iter()
+        .enumerate()
+        .find(|(_, rule)| pattern_matches(&rule.pattern, &subject))
+    {
+        return Resolution::Rule {
+            position: index + 1,
+            rule,
+        };
+    }
+    config
+        .default
+        .map_or(Resolution::System, Resolution::Default)
 }
 
 struct Subject {
