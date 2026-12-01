@@ -1,8 +1,21 @@
+mod add_rule;
+mod check_target;
+#[cfg(test)]
+mod fakes;
 mod list_browser_profiles;
 mod list_browsers;
+mod match_url;
+mod remove_rule;
+mod set_default;
+mod show_config;
 
+pub use add_rule::AddRule;
 pub use list_browser_profiles::ListBrowserProfiles;
 pub use list_browsers::ListBrowsers;
+pub use match_url::MatchUrl;
+pub use remove_rule::RemoveRule;
+pub use set_default::SetDefault;
+pub use show_config::ShowConfig;
 
 use crate::Error;
 
