@@ -1,6 +1,6 @@
 #[cfg(target_os = "macos")]
 mod macos;
-#[cfg(any(target_os = "macos", test))]
+#[cfg(target_os = "macos")]
 mod profile_files;
 #[cfg(not(target_os = "macos"))]
 mod unsupported;
